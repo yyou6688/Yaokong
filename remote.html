@@ -28,6 +28,13 @@ label.t{display:block;font-size:12px;color:#94a3b8;margin:12px 0 4px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ck{display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #334155;border-radius:10px;padding:10px;font-size:15px;color:#e2e8f0}
 .ck input{width:20px;height:20px;flex:none;padding:0}
+.all-box{max-height:300px;overflow-y:auto;background:#020617;border:1px solid #334155;border-radius:12px;padding:10px}
+.grp-sec+.grp-sec{margin-top:12px;padding-top:10px;border-top:1px solid #1e293b}
+.grp-title{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:bold;color:#cbd5e1;margin-bottom:6px}
+.cat-wrap{display:flex;flex-wrap:wrap;gap:8px}
+.cat-item{display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:14px;color:#e2e8f0;cursor:pointer}
+.cat-item.on{background:#172554;border-color:#3b82f6;color:#fff}
+.cat-item input{width:17px;height:17px;flex:none;padding:0;margin:0}
 </style>
 </head>
 <body>
@@ -142,15 +149,28 @@ async function send(c, label, to) {
 }
 
 /* ---------- 面板 ---------- */
+function catName(item) {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object') return item.name || item.n || '';
+  return '';
+}
+function catLabel(item) {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object') {
+    const n = item.name || item.n || '';
+    const cnt = item.count ?? item.cnt ?? item.num;
+    return cnt != null && cnt !== '' ? n + '(' + cnt + ')' : n;
+  }
+  return '';
+}
 function initSel(d) {
   if (sel[d.id]) return sel[d.id];
   const s = d.scope || {}, gs = d.groups || [];
   sel[d.id] = {
     type: (s.type && s.type !== 'cur') ? s.type : 'cats',
     group: s.group != null ? s.group : (gs[0] ? gs[0].g : ''),
-    cats: (s.cats || []).slice(),
-    pg: s.preset ? s.preset[0] : '', pn: s.preset ? s.preset[1] : '',
-    major: gs[0] ? gs[0].g : ''
+    cats: (s.cats || []).map(catName).filter(Boolean),
+    pg: s.preset ? s.preset[0] : '', pn: s.preset ? s.preset[1] : ''
   };
   return sel[d.id];
 }
@@ -184,7 +204,7 @@ function renderPanel() {
     '<div class="card"><div id="stat">' + statHtml(d) + '</div><div class="row"><button class="g" id="bRun" style="padding:18px">▶ 开始</button><button class="y" id="bPause" style="padding:18px">⏸ 暂停</button></div></div>' +
     '<div class="card"><b>切换方案</b><div class="grid2"><select id="pg"></select><select id="pn"></select></div><div class="row"><button class="p" id="bPre">切换到这个方案并运行</button></div></div>' +
     '<div class="card"><b>控速范围</b><div class="sm">和评论助手里的「控速范围」一样；应用后会关闭整场安排，改用下面的速度，在所选范围里轮流发送。</div>' +
-    '<label class="t">范围类型</label><select id="sType"><option value="cats">自选小栏目（可跨大栏目多选）</option><option value="group">某个大栏目</option><option value="preset">栏目方案</option></select>' +
+    '<label class="t">范围类型</label><select id="sType"><option value="cats">自选小栏目</option><option value="group">某个大栏目</option><option value="preset">栏目方案</option></select>' +
     '<div id="scBody" style="margin-top:10px"></div>' +
     '<label class="t">速度（每分钟条数）</label><div class="row" style="margin-top:0"><input id="r1" type="number" min="0.5" step="1" value="' + (man[0] > 0 ? man[0] : 12) + '"><input id="r2" type="number" min="0.5" step="1" value="' + (man[1] > 0 ? man[1] : 18) + '"></div>' +
     '<div class="sm warn" style="margin-top:6px">超过 18 条/分，账号被限制的风险更高。</div>' +
@@ -247,26 +267,52 @@ function renderScope(d) {
     Array.from(body.querySelectorAll('.chip')).forEach((b) => { b.onclick = () => { s.group = b.getAttribute('data-g'); renderScope(d); }; });
     return;
   }
-  if (!gs.some((x) => x.g === s.major)) s.major = gs[0].g;
-  const mj = gs.find((x) => x.g === s.major);
-  const cnt = (x) => x.cats.filter((n) => s.cats.indexOf(n) >= 0).length;
-  body.innerHTML = '<div class="sm">① 点一个大栏目　② 勾选里面的小栏目（可以换大栏目继续勾）</div>' +
-    '<div class="chips" style="flex-wrap:wrap">' + gs.map((x) => '<button class="chip' + (x.g === s.major ? ' on' : '') + '" data-m="' + esc(x.g) + '">' + esc(x.g || '未分组') + (cnt(x) ? '（已选' + cnt(x) + '）' : '') + '</button>').join('') + '</div>' +
-    '<div class="grid2">' + mj.cats.map((n) => '<label class="ck"><input type="checkbox" data-n="' + esc(n) + '"' + (s.cats.indexOf(n) >= 0 ? ' checked' : '') + '><span>' + esc(n) + '</span></label>').join('') + '</div>' +
-    '<div class="row"><button class="s" id="cAll" style="flex:1">全选此大栏目</button><button class="s" id="cNone" style="flex:1">清空此大栏目</button><button class="s" id="cClr" style="flex:1">清空全部</button></div>' +
-    '<div class="sm" style="margin-top:8px">已选 ' + s.cats.length + ' 个：' + esc(s.cats.join('、') || '（无）') + '</div>';
-  Array.from(body.querySelectorAll('.chip')).forEach((b) => { b.onclick = () => { s.major = b.getAttribute('data-m'); renderScope(d); }; });
+
+  const allCatNames = [];
+  gs.forEach((x) => (x.cats || []).forEach((item) => {
+    const n = catName(item);
+    if (n && allCatNames.indexOf(n) < 0) allCatNames.push(n);
+  }));
+  s.cats = s.cats.filter((n) => allCatNames.indexOf(n) >= 0);
+
+  body.innerHTML =
+    '<div class="all-box" id="allBox">' +
+    gs.map((x) => {
+      const gName = x.g || '未分组';
+      const items = (x.cats || []).map((item) => {
+        const n = catName(item);
+        const lb = catLabel(item);
+        const checked = s.cats.indexOf(n) >= 0;
+        return '<label class="cat-item' + (checked ? ' on' : '') + '"><input type="checkbox" data-n="' + esc(n) + '"' + (checked ? ' checked' : '') + '><span>' + esc(lb) + '</span></label>';
+      }).join('');
+      return '<div class="grp-sec"><div class="grp-title"><span>' + esc(gName) + '</span><span class="sm">' + (x.cats || []).length + ' 个</span></div><div class="cat-wrap">' + items + '</div></div>';
+    }).join('') +
+    '</div>' +
+    '<div class="row"><button class="s" id="cAll" style="flex:1">全选</button><button class="s" id="cClr" style="flex:1">清空</button></div>' +
+    '<div class="sm" style="margin-top:8px" id="selSummary">已选 ' + s.cats.length + ' 个：' + esc(s.cats.join('、') || '（无）') + '</div>';
+
+  const syncSummary = () => {
+    const sum = $('selSummary');
+    if (sum) sum.textContent = '已选 ' + s.cats.length + ' 个：' + (s.cats.join('、') || '（无）');
+    Array.from(body.querySelectorAll('input[data-n]')).forEach((x) => {
+      const n = x.getAttribute('data-n');
+      const on = s.cats.indexOf(n) >= 0;
+      x.checked = on;
+      const lbl = x.closest('.cat-item');
+      if (lbl) lbl.classList.toggle('on', on);
+    });
+  };
+
   Array.from(body.querySelectorAll('input[data-n]')).forEach((x) => {
     x.onchange = () => {
       const n = x.getAttribute('data-n'), i = s.cats.indexOf(n);
       if (x.checked && i < 0) s.cats.push(n);
       if (!x.checked && i >= 0) s.cats.splice(i, 1);
-      renderScope(d);
+      syncSummary();
     };
   });
-  $('cAll').onclick = () => { mj.cats.forEach((n) => { if (s.cats.indexOf(n) < 0) s.cats.push(n); }); renderScope(d); };
-  $('cNone').onclick = () => { s.cats = s.cats.filter((n) => mj.cats.indexOf(n) < 0); renderScope(d); };
-  $('cClr').onclick = () => { s.cats = []; renderScope(d); };
+  $('cAll').onclick = () => { s.cats = allCatNames.slice(); syncSummary(); };
+  $('cClr').onclick = () => { s.cats = []; syncSummary(); };
 }
 
 /* ---------- 设置 ---------- */
