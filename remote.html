@@ -8,42 +8,43 @@
 <title>迪家 · 遥控器</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0 auto;background:#020617;color:#e2e8f0;font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:12px 12px 64px;max-width:680px}
+body{margin:0 auto;background:#020617;color:#e2e8f0;font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:12px 12px 72px;max-width:720px}
 h1{font-size:18px;margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center}
 .card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:14px;margin-bottom:12px}
-.card-title{font-size:16px;font-weight:700;color:#f8fafc;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.row{display:flex;gap:10px;align-items:center;margin-top:10px}
-.row>*{flex:1}
-input,select{width:100%;background:#020617;color:#fff;border:1px solid #334155;border-radius:12px;padding:11px 12px;font-size:15px}
-button{border:0;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:700;color:#fff;background:#334155;width:100%;cursor:pointer}
+.card-title{font-size:16px;font-weight:700;color:#f8fafc;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:110px}
+input,select{width:100%;background:#020617;color:#fff;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:14px}
+input.sm-in{width:auto;min-width:72px;max-width:110px;display:inline-block;padding:6px 8px;font-size:14px}
+button{border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:700;color:#fff;background:#334155;width:100%;cursor:pointer}
 button:active{transform:scale(.97)}
-.g{background:#059669}.y{background:#d97706}.p{background:#db2777}.b{background:#2563eb}
-.s{background:#1e293b;border:1px solid #334155;font-size:13px;padding:8px 12px;width:auto;font-weight:600}
+.g{background:#059669}.y{background:#d97706}.p{background:#db2777}.b{background:#2563eb}.r{background:#dc2626}
+.s{background:#1e293b;border:1px solid #334155;font-size:13px;padding:7px 11px;width:auto;font-weight:600;border-radius:9px}
 .sm{font-size:12px;color:#94a3b8}.ok{color:#34d399}.bad{color:#f87171}.warn{color:#fcd34d}
-label.t{display:block;font-size:12px;color:#94a3b8;margin:12px 0 4px}
+label.t{display:block;font-size:12px;color:#94a3b8;margin:10px 0 4px}
 .tabs,.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
 .tab,.chip{flex:none;width:auto;background:#1e293b;border:1px solid #334155;font-size:14px;padding:9px 14px}
 .chip{font-size:13px;padding:7px 12px}
 .tab.on{background:#db2777;border-color:#db2777}
 .chip.on{background:#2563eb;border-color:#2563eb}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
-.ck{display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #334155;border-radius:10px;padding:10px;font-size:14px;color:#e2e8f0;cursor:pointer}
-.ck input{width:19px;height:19px;flex:none;padding:0;margin:0}
-.all-box{max-height:320px;overflow-y:auto;background:#020617;border:1px solid #334155;border-radius:12px;padding:10px}
-.grp-sec+.grp-sec{margin-top:12px;padding-top:10px;border-top:1px solid #1e293b}
+.ck{display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:14px;color:#e2e8f0;cursor:pointer;margin-top:8px}
+.ck input{width:18px;height:18px;flex:none;padding:0;margin:0}
+.all-box{max-height:280px;overflow-y:auto;background:#020617;border:1px solid #334155;border-radius:12px;padding:10px}
+.grp-sec+.grp-sec{margin-top:10px;padding-top:8px;border-top:1px solid #1e293b}
 .grp-title{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:6px}
 .cat-wrap{display:flex;flex-wrap:wrap;gap:8px}
-.cat-item{display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:14px;color:#e2e8f0;cursor:pointer}
+.cat-item{display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:5px 9px;font-size:13px;color:#e2e8f0;cursor:pointer}
 .cat-item.on{background:#172554;border-color:#3b82f6;color:#fff}
-.cat-item input{width:17px;height:17px;flex:none;padding:0;margin:0}
-.preset-grp{margin-top:10px}
-.preset-grp-title{font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:700}
-.preset-btns{display:flex;flex-wrap:wrap;gap:8px}
-.preset-btn{width:auto;flex:none;padding:10px 14px;font-size:14px;border-radius:10px;background:#1e293b;border:1px solid #334155;color:#f8fafc;font-weight:600}
+.cat-item input{width:16px;height:16px;flex:none;padding:0;margin:0}
+.preset-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.preset-btn{width:auto;flex:none;padding:10px 14px;font-size:14px;border-radius:10px;background:#1e293b;border:1px solid #475569;color:#f8fafc;font-weight:700}
 .preset-btn.active{background:#db2777;border-color:#f472b6;color:#fff}
 .sub-card{background:#020617;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-top:10px}
 .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#1e293b;color:#cbd5e1}
+.inline-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:14px}
+.board{background:#020617;border:1px solid #334155;border-radius:12px;padding:12px;margin-top:12px;font-size:13px;line-height:1.75;color:#cbd5e1}
+.board div{margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -67,7 +68,7 @@ label.t{display:block;font-size:12px;color:#94a3b8;margin:12px 0 4px}
 'use strict';
 const $ = (id) => document.getElementById(id);
 const KEY = 'dyc_remote_cfg', TABK = 'dyc_remote_tab', CMD = 'remote_cmd.json';
-let cfg = {token: '', gid: ''}, devs = [], sel = {}, formState = {}, sig = '', sending = false, cur = 'all';
+let cfg = {token: '', gid: ''}, devs = [], sel = {}, stMap = {}, sig = '', sending = false, cur = 'all';
 try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); cur = localStorage.getItem(TABK) || 'all'; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 const q = /[?&]g=([0-9a-fA-F]+)/.exec(location.search);
@@ -77,7 +78,7 @@ const msg = (t) => { const e = $('msg'); if (e) e.textContent = t; };
 const devOf = (id) => devs.find((d) => d.id === id);
 const ageOf = (d) => Math.round((Date.now() - d.at) / 1000);
 const isOff = (d) => ageOf(d) > 330;
-const sigOf = () => JSON.stringify([cur, devs.map((d) => [d.id, d.groups, d.presets, d.cfg, d.presetCfg, d.intervalCfg, d.targetCfg])]);
+const sigOf = () => JSON.stringify([cur, devs.map((d) => [d.id, d.groups, d.presets, d.cfg, d.stats])]);
 
 async function gist(method, body) {
   const r = await fetch('https://api.github.com/gists/' + cfg.gid + (method === 'GET' ? '?t=' + Date.now() : ''), {
@@ -105,7 +106,7 @@ async function refresh() {
   } catch (e) { msg('⚠️ 刷新失败：' + e.message); }
 }
 
-/* ---------- 标签 ---------- */
+/* ---------- 标签与状态 ---------- */
 function dot(d) { return isOff(d) ? '⚫' : (d.running ? '🟢' : '⏸'); }
 function renderTabs() {
   const items = [['all', '全部设备']].concat(devs.map((d) => [d.id, dot(d) + ' ' + d.name]));
@@ -120,7 +121,7 @@ function renderTabs() {
 }
 function scopeText(d) {
   const s = d.scope;
-  if (!s) return '未知（请把扩展更新到最新版本）';
+  if (!s) return '当前栏目';
   if (!s.auto || !s.manualOn) return s.plan ? '整场安排运行中' : '未开启控速范围';
   if (s.type === 'group') return '大栏目「' + (s.group || '未分组') + '」';
   if (s.type === 'cats') return '自选 ' + (s.cats || []).length + ' 个小栏目';
@@ -131,7 +132,7 @@ function statHtml(d) {
   const age = ageOf(d), tag = isOff(d) ? '⚫ 离线' : (d.running ? '🟢 运行中' : '⏸ 已暂停');
   const a = d.ack ? '<div class="sm ' + (d.ack.ok ? 'ok' : 'bad') + '">最近指令：' + (d.ack.ok ? '✔ ' : '✘ ') + esc(d.ack.msg) + '</div>' : '';
   return '<div style="display:flex;justify-content:space-between"><b>' + esc(d.name) + '</b><span class="sm">' + tag + '</span></div>' +
-    '<div class="sm">方案：' + esc(d.preset || '无') + ' · 手动速度 ' + esc((d.manual || [0, 0]).join('~')) + ' · ' + (age < 90 ? age + ' 秒前' : Math.round(age / 60) + ' 分钟前') + '</div>' +
+    '<div class="sm">当前方案：' + esc(d.preset || '无') + ' · 手动速度 ' + esc((d.manual || [0, 0]).join('~')) + ' · ' + (age < 90 ? age + ' 秒前' : Math.round(age / 60) + ' 分钟前') + '</div>' +
     '<div class="sm">控速范围：' + esc(scopeText(d)) + '</div>' +
     '<div class="sm" style="color:#cbd5e1;word-break:break-all">' + esc(d.status) + '</div>' + a;
 }
@@ -149,7 +150,7 @@ async function send(c, label, to) {
     let list = [];
     try { list = JSON.parse(g.files[CMD].content).cmds || []; } catch (e) {}
     c.t = Date.now(); c.id = c.t.toString(36) + Math.random().toString(36).slice(2, 5); c.to = to;
-    list = list.filter((x) => c.t - x.t < 3600000).concat([c]).slice(-20);
+    list = list.filter((x) => c.t - x.t < 3600000).concat([c]).slice(-25);
     const files = {}; files[CMD] = {content: JSON.stringify({cmds: list})};
     await gist('PATCH', {files});
     msg('✔ 已发出：' + label + '（设备约 20 秒内执行，结果显示在设备状态里）');
@@ -157,8 +158,8 @@ async function send(c, label, to) {
   finally { sending = false; }
 }
 
-/* ---------- 小栏目名称与短语数量识别 ---------- */
-function parseNameAndCount(raw) {
+/* ---------- 小栏目解析（带短语数量） ---------- */
+function parseCat(raw) {
   if (raw == null) return {name: '', count: null};
   if (typeof raw === 'string') {
     const m = /^(.*?)[(（](\d+)[)）]\s*$/.exec(raw.trim());
@@ -166,21 +167,18 @@ function parseNameAndCount(raw) {
     return {name: raw.trim(), count: null};
   }
   if (typeof raw === 'object') {
-    const baseRaw = raw.name ?? raw.n ?? raw.title ?? raw.label ?? '';
-    const parsed = parseNameAndCount(String(baseRaw));
-    const arr = raw.phrases ?? raw.items ?? raw.list ?? raw.texts ?? raw.lines ?? raw.comments;
-    if (Array.isArray(arr)) return {name: parsed.name, count: arr.length};
-    const num = raw.count ?? raw.cnt ?? raw.num ?? raw.total ?? raw.size ?? raw.phraseCount ?? raw.len;
-    if (num != null && num !== '' && !Number.isNaN(Number(num))) {
-      return {name: parsed.name, count: Number(num)};
-    }
-    return parsed;
+    const p = parseCat(String(raw.name ?? raw.n ?? raw.title ?? ''));
+    const arr = raw.phrases ?? raw.items ?? raw.list ?? raw.texts;
+    if (Array.isArray(arr)) return {name: p.name, count: arr.length};
+    const num = raw.count ?? raw.cnt ?? raw.num ?? raw.total ?? raw.size ?? raw.phraseCount;
+    if (num != null && num !== '' && !Number.isNaN(Number(num))) return {name: p.name, count: Number(num)};
+    return p;
   }
   return {name: String(raw), count: null};
 }
-function catName(item) { return parseNameAndCount(item).name; }
+function catName(item) { return parseCat(item).name; }
 function catLabel(item) {
-  const {name, count} = parseNameAndCount(item);
+  const {name, count} = parseCat(item);
   if (!name) return '';
   return count != null && count >= 0 ? name + '(' + count + ')' : name;
 }
@@ -197,41 +195,50 @@ function initSel(d) {
   };
   return sel[d.id];
 }
-function initForms(d) {
-  if (formState[d.id]) return formState[d.id];
-  const dcfg = d.cfg || {};
-  const pcfg = d.presetCfg || {};
-  const icfg = d.intervalCfg || dcfg.interval || {};
-  const tcfg = d.targetCfg || dcfg.target || {};
-  const man = d.manual || [dcfg.manualMin || 12, dcfg.manualMax || 18];
-  const pm = presetMap(d);
-  const firstG = Object.keys(pm)[0] || '';
-  const firstP = (pm[firstG] && pm[firstG][0]) || '';
-  formState[d.id] = {
-    // 方案设置
-    psGroup: pcfg.group || firstG,
-    psName: pcfg.name || firstP,
-    psEnabled: pcfg.enabled !== false,
-    psAutoRun: pcfg.autoRun !== false,
-    psCats: Array.isArray(pcfg.cats) ? pcfg.cats.map(catName).filter(Boolean) : [],
+function initState(d) {
+  if (stMap[d.id]) return stMap[d.id];
+  const c = d.cfg || {};
+  // 已配置的方案（只有在方案设置里配置/保存的才显示在“方案按钮”板块）
+  const configuredPresets = Array.isArray(c.configuredPresets)
+    ? c.configuredPresets.slice()
+    : (Array.isArray(d.configuredPresets) ? d.configuredPresets.slice() : []);
+  stMap[d.id] = {
+    // 方案设置 + 已配置方案按钮
+    configuredPresets: configuredPresets,
+    psGroup: c.preGroup || (d.groups && d.groups[0] ? d.groups[0].g : '默认分组'),
+    psName: c.preName || '',
+    psEnabled: c.preEnabled !== false,
+    psAutoRun: c.preAutoRun !== false,
+    psCats: Array.isArray(c.preCats) ? c.preCats.map(catName).filter(Boolean) : [],
     // 间隔设置
-    ivMin: icfg.minSec ?? dcfg.minSec ?? 3,
-    ivMax: icfg.maxSec ?? dcfg.maxSec ?? 7,
-    ivJitter: icfg.jitterSec ?? dcfg.jitterSec ?? 1,
-    ivRandom: icfg.random !== false,
-    ivPerCat: !!icfg.perCat,
-    ivCatMin: icfg.catMinSec ?? 4,
-    ivCatMax: icfg.catMaxSec ?? 9,
-    // 目标与速度
-    tgDaily: tcfg.dailyTarget ?? dcfg.dailyTarget ?? 800,
-    tgMinRate: tcfg.minPerMin ?? dcfg.minPerMin ?? (man[0] > 0 ? man[0] : 8),
-    tgMaxRate: tcfg.maxPerMin ?? dcfg.maxPerMin ?? (man[1] > 0 ? man[1] : 18),
-    tgAutoPace: tcfg.autoPace !== false,
-    tgGuard95: tcfg.guard95 !== false,
-    tgMaxPerMinCap: tcfg.maxPerMinCap ?? 20
+    ivMin: c.minSec ?? 3,
+    ivMax: c.maxSec ?? 6,
+    ivJitter: c.jitterSec ?? 1,
+    ivRandom: c.randomInterval !== false,
+    ivPerCat: !!c.perCatInterval,
+    // 目标与速度（图2 + 图3）
+    monthTarget: c.target ?? 170000,
+    perMinCap: c.cap ?? 11,
+    extraSent: c.baseSent ?? 3700,
+    autoPace: c.auto !== false,
+    manualOn: c.manualOn !== false,
+    manualMin: c.manualMin ?? (d.manual && d.manual[0] > 0 ? d.manual[0] : 7.5),
+    manualMax: c.manualMax ?? (d.manual && d.manual[1] > 0 ? d.manual[1] : 10.5),
+    everyMin: c.everyMin ?? 5,
+    everyMax: c.everyMax ?? 10,
+    overtime: c.overtime !== false,
+    manualLive: c.manualLive !== false,
+    rotOn: !!c.rotOn,
+    // 时间与时段（图3）
+    tz: c.tz || 'bj',
+    amS: c.amS || '12:50',
+    amE: c.amE || '16:00',
+    pmS: c.pmS || '19:50',
+    pmE: c.pmE || '01:30'
   };
-  return formState[d.id];
+  return stMap[d.id];
 }
+
 function presetMap(d) {
   const m = {};
   (d.presets || []).forEach((p) => {
@@ -256,148 +263,154 @@ function fillPair(gsEl, psEl, m, g0, p0) {
   gsEl.onchange = () => fillP('');
 }
 
-/* ---------- 主面板渲染 ---------- */
+function collectCats(d) {
+  const map = new Map();
+  (d.groups || []).forEach((x) => {
+    (x.cats || []).forEach((item) => {
+      const p = parseCat(item);
+      if (!p.name) return;
+      const prev = map.get(p.name);
+      const count = p.count != null ? p.count : (prev ? prev.count : null);
+      map.set(p.name, {name: p.name, count: count, label: count != null && count >= 0 ? p.name + '(' + count + ')' : p.name});
+    });
+  });
+  return Array.from(map.values());
+}
+
+/* ---------- 渲染面板 ---------- */
 function renderPanel() {
   const p = $('panel');
   if (cur === 'all') {
     p.innerHTML =
       '<div class="card"><b>对所有设备同时下指令</b>' +
-      '<div class="row"><button class="g" id="aRun" style="padding:18px">▶ 全部开始</button><button class="y" id="aPause" style="padding:18px">⏸ 全部暂停</button></div>' +
+      '<div class="row"><button class="g" id="aRun" style="padding:16px">▶ 全部开始</button><button class="y" id="aPause" style="padding:16px">⏸ 全部暂停</button></div>' +
       '<div class="row"><button id="aPull">📥 全部同步最新短语（只新增）</button></div>' +
-      '<div class="sm" style="margin-top:8px">要使用方案按钮、方案设置、间隔设置与目标速度，请点上方各设备标签。</div></div>';
+      '<div class="sm" style="margin-top:8px">点击上方单个设备标签，可使用方案按钮、方案设置、间隔设置与目标速度。</div></div>';
     $('aRun').onclick = () => send({type: 'run'}, '全部开始', 'all');
     $('aPause').onclick = () => send({type: 'pause'}, '全部暂停', 'all');
     $('aPull').onclick = () => send({type: 'pull'}, '全部同步最新短语', 'all');
     return;
   }
+
   const d = devOf(cur);
   if (!d) { p.innerHTML = '<div class="card sm">还没有设备上线。请在每台设备的评论助手面板点「ID」完成设置。</div>'; return; }
-  const s = initSel(d), f = initForms(d), man = d.manual || [0, 0], pm = presetMap(d);
-  const gKeys = Object.keys(pm);
+  const s = initSel(d), f = initState(d), allCats = collectCats(d);
+  const labelMap = {};
+  allCats.forEach((x) => { labelMap[x.name] = x.label; });
 
-  let presetButtonsHtml = '';
-  if (!gKeys.length) {
-    presetButtonsHtml = '<div class="sm" style="margin-top:8px">这台设备还没有方案，请先在设备上创建方案。</div>';
-  } else {
-    presetButtonsHtml = gKeys.map((g) => {
-      const list = pm[g] || [];
-      return '<div class="preset-grp"><div class="preset-grp-title">' + esc(g) + '</div><div class="preset-btns">' +
-        list.map((n) => {
-          const isCur = d.preset === n;
-          return '<button type="button" class="preset-btn' + (isCur ? ' active' : '') + '" data-pg="' + esc(g) + '" data-pn="' + esc(n) + '">' +
-            (isCur ? '▶ ' : '') + esc(n) + '</button>';
-        }).join('') +
-        '</div></div>';
-    }).join('');
-  }
+  // 仅展示在“方案设置”里已配置且启用的方案按钮
+  const activeBtns = f.configuredPresets.filter((x) => x && x.name && x.enabled !== false);
+  const presetBtnsHtml = activeBtns.length
+    ? '<div class="preset-btns">' + activeBtns.map((x) => {
+        const isRun = d.preset === x.name;
+        return '<button type="button" class="preset-btn' + (isRun ? ' active' : '') + '" data-pg="' + esc(x.group || '') + '" data-pn="' + esc(x.name) + '">' +
+          (isRun ? '▶ ' : '') + esc(x.name) + (x.group ? ' · ' + esc(x.group) : '') + '</button>';
+      }).join('') + '</div>'
+    : '<div class="sm" style="margin-top:6px">尚未在下方「方案设置」中配置启用方案，配置并保存后会在这里显示按钮。</div>';
+
+  const grpOptions = Array.from(new Set(
+    (d.groups || []).map((x) => x.g || '未分组').concat(f.configuredPresets.map((x) => x.group || '默认分组')).concat(f.psGroup ? [f.psGroup] : [])
+  ));
 
   p.innerHTML =
-    // 1. 状态与启停
+    // 状态与启停
     '<div class="card"><div id="stat">' + statHtml(d) + '</div>' +
-    '<div class="row"><button class="g" id="bRun" style="padding:18px">▶ 开始</button><button class="y" id="bPause" style="padding:18px">⏸ 暂停</button></div></div>' +
+    '<div class="row"><button class="g" id="bRun" style="padding:16px">▶ 开始</button><button class="y" id="bPause" style="padding:16px">⏸ 暂停</button></div></div>' +
 
-    // 2. 方案按钮（点一下就按它运行）
-    '<div class="card"><div class="card-title"><span>方案按钮（点一下就按它运行）</span><span class="pill">一键切方案并运行</span></div>' +
-    '<div class="sm">点击下方任意方案按钮，立即切换到该方案并运行。</div>' +
-    '<div id="presetBtnArea">' + presetButtonsHtml + '</div></div>' +
+    // 1. 方案按钮（点一下就按它运行 —— 仅显示“方案设置”里已配好的）
+    '<div class="card"><div class="card-title"><span>方案按钮（点一下就按它运行）</span><span class="pill">已配置 ' + activeBtns.length + ' 个</span></div>' +
+    '<div class="sm">仅展示在「方案设置」中配置并启用的方案；点击按钮立即按该方案运行。</div>' +
+    '<div id="presetBtnArea">' + presetBtnsHtml + '</div></div>' +
 
-    // 3. 方案设置（全部功能）
-    '<div class="card"><div class="card-title"><span>方案设置</span><span class="pill">配置方案</span></div>' +
-    '<div class="sm">配置方案所属分组、方案名称、启用状态与关联小栏目，并可选择保存后立即按此方案运行。</div>' +
-    '<div class="grid2"><select id="psGroup"></select><input id="psName" type="text" placeholder="方案名称" value="' + esc(f.psName) + '"></div>' +
-    '<div class="grid2" style="margin-top:10px">' +
-      '<label class="ck"><input type="checkbox" id="psEnabled"' + (f.psEnabled ? ' checked' : '') + '><span>启用该方案</span></label>' +
-      '<label class="ck"><input type="checkbox" id="psAutoRun"' + (f.psAutoRun ? ' checked' : '') + '><span>保存后立即运行</span></label>' +
+    // 2. 方案设置（全部功能）
+    '<div class="card"><div class="card-title"><span>方案设置</span><span class="pill">配置后生成按钮</span></div>' +
+    '<div class="sm">在这里配置方案分组、方案名称、启用状态、关联小栏目与是否保存后立即运行；保存后才会出现在上方「方案按钮」中。</div>' +
+    '<div class="grid2"><select id="psGroup">' + grpOptions.map((g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('') + '</select>' +
+    '<input id="psName" type="text" placeholder="输入方案名称（如：冲刺拉票）" value="' + esc(f.psName) + '"></div>' +
+    '<div class="grid2">' +
+      '<label class="ck"><input type="checkbox" id="psEnabled"' + (f.psEnabled ? ' checked' : '') + '><span>启用方案（显示在方案按钮）</span></label>' +
+      '<label class="ck"><input type="checkbox" id="psAutoRun"' + (f.psAutoRun ? ' checked' : '') + '><span>保存后立即按此运行</span></label>' +
     '</div>' +
-    '<div class="sub-card"><div class="sm" style="margin-bottom:6px">关联小栏目（可多选，留空则沿用原方案栏目）：</div><div class="cat-wrap" id="psCatBox"></div></div>' +
-    '<div class="row"><button class="b" id="bSavePresetCfg">保存并应用方案设置</button></div></div>' +
+    '<div class="sub-card"><div class="sm" style="margin-bottom:6px">关联小栏目（可多选，含短语数量）：</div><div class="cat-wrap" id="psCatBox"></div></div>' +
+    '<div class="row">' +
+      '<button type="button" class="b" id="bSavePresetCfg">保存方案设置</button>' +
+      '<button type="button" class="s" id="bDelPresetCfg">移除当前名称方案</button>' +
+    '</div></div>' +
 
-    // 4. 间隔设置（全部功能）
+    // 3. 间隔设置（全部功能，含“启用随机间隔”说明）
     '<div class="card"><div class="card-title"><span>间隔设置</span><span class="pill">发送间隔</span></div>' +
-    '<div class="sm">设置发送间隔秒数区间、随机抖动幅度，以及是否开启按小栏目独立间隔。</div>' +
+    '<div class="sm">设置基础发送间隔与随机抖动；<b>「启用随机间隔」</b>勾选时，每次在最短~最长间隔基础上叠加随机抖动；取消勾选则按基础间隔固定节奏发送，波动更小。</div>' +
     '<label class="t">基础间隔区间（秒：最短 / 最长）</label>' +
     '<div class="grid2" style="margin-top:0"><input id="ivMin" type="number" min="0.5" step="0.5" value="' + esc(f.ivMin) + '"><input id="ivMax" type="number" min="0.5" step="0.5" value="' + esc(f.ivMax) + '"></div>' +
     '<label class="t">随机抖动（秒）</label>' +
     '<input id="ivJitter" type="number" min="0" step="0.5" value="' + esc(f.ivJitter) + '">' +
-    '<div class="grid2" style="margin-top:10px">' +
+    '<div class="grid2">' +
       '<label class="ck"><input type="checkbox" id="ivRandom"' + (f.ivRandom ? ' checked' : '') + '><span>启用随机间隔</span></label>' +
       '<label class="ck"><input type="checkbox" id="ivPerCat"' + (f.ivPerCat ? ' checked' : '') + '><span>小栏目独立间隔</span></label>' +
     '</div>' +
-    '<div id="ivCatRow" class="grid2" style="margin-top:8px;' + (f.ivPerCat ? '' : 'display:none') + '">' +
-      '<input id="ivCatMin" type="number" min="0.5" step="0.5" placeholder="小栏目最短秒" value="' + esc(f.ivCatMin) + '">' +
-      '<input id="ivCatMax" type="number" min="0.5" step="0.5" placeholder="小栏目最长秒" value="' + esc(f.ivCatMax) + '">' +
-    '</div>' +
-    '<div class="row"><button class="b" id="bSaveInterval">应用间隔设置</button></div></div>' +
+    '<div class="row"><button type="button" class="b" id="bSaveInterval">应用间隔设置</button></div></div>' +
 
-    // 5. 目标与速度（全部功能）
-    '<div class="card"><div class="card-title"><span>目标与速度</span><span class="pill">节奏控制</span></div>' +
-    '<div class="sm">设置每日目标条数与每分钟速度区间，支持自动控速与节奏保障。</div>' +
-    '<label class="t">每日目标条数 / 每分钟速度区间（最低 ~ 最高 条/分）</label>' +
-    '<div class="grid3" style="margin-top:0">' +
-      '<input id="tgDaily" type="number" min="1" step="10" placeholder="每日目标" value="' + esc(f.tgDaily) + '">' +
-      '<input id="tgMinRate" type="number" min="0.5" step="0.5" placeholder="最低/分" value="' + esc(f.tgMinRate) + '">' +
-      '<input id="tgMaxRate" type="number" min="0.5" step="0.5" placeholder="最高/分" value="' + esc(f.tgMaxRate) + '">' +
+    // 4. 目标与速度（完整功能：图2 + 图3）
+    '<div class="card"><div class="card-title"><span>目标与速度</span><span class="pill">完整节奏控制</span></div>' +
+    '<div class="inline-line">' +
+      '<span>月目标</span><input id="tgMonth" class="sm-in" type="number" min="0" step="100" value="' + esc(f.monthTarget) + '"><span>条</span>' +
+      '<span>每分钟上限</span><input id="tgCap" class="sm-in" type="number" min="1" step="1" value="' + esc(f.perMinCap) + '"><span>条</span>' +
     '</div>' +
-    '<label class="t">每分钟节奏上限保护（条/分）</label>' +
-    '<input id="tgCap" type="number" min="1" step="1" value="' + esc(f.tgMaxPerMinCap) + '">' +
-    '<div class="sm warn" style="margin-top:6px">超过 18 条/分，账号被限制的风险更高。</div>' +
-    '<div class="grid2" style="margin-top:10px">' +
-      '<label class="ck"><input type="checkbox" id="tgAutoPace"' + (f.tgAutoPace ? ' checked' : '') + '><span>按目标自动控速</span></label>' +
-      '<label class="ck"><input type="checkbox" id="tgGuard95"' + (f.tgGuard95 ? ' checked' : '') + '><span>节奏校正（≥95%）</span></label>' +
+    '<div class="inline-line">' +
+      '<span>本月脚本之外已发</span><input id="tgExtra" class="sm-in" type="number" min="0" step="10" value="' + esc(f.extraSent) + '"><span>条</span>' +
     '</div>' +
-    '<div class="row"><button class="p" id="bSaveTarget">应用目标与速度</button></div></div>' +
+    '<label class="ck"><input type="checkbox" id="tgAuto"' + (f.autoPace ? ' checked' : '') + '><span>按目标自动控速（只在直播时段发送）</span></label>' +
+    '<div class="inline-line">' +
+      '<label class="ck" style="margin:0;flex:none;width:auto"><input type="checkbox" id="tgManualOn"' + (f.manualOn ? ' checked' : '') + '><span>手动指定速度</span></label>' +
+      '<span>每分钟</span><input id="tgMan1" class="sm-in" type="number" min="0.5" step="0.5" value="' + esc(f.manualMin) + '"><span>~</span>' +
+      '<input id="tgMan2" class="sm-in" type="number" min="0.5" step="0.5" value="' + esc(f.manualMax) + '"><span>条</span>' +
+    '</div>' +
+    '<div class="inline-line">' +
+      '<span>每</span><input id="tgEv1" class="sm-in" type="number" min="1" step="1" value="' + esc(f.everyMin) + '"><span>~</span>' +
+      '<input id="tgEv2" class="sm-in" type="number" min="1" step="1" value="' + esc(f.everyMax) + '"><span>分钟内随机换一次目标</span>' +
+    '</div>' +
+    '<label class="ck"><input type="checkbox" id="tgOvertime"' + (f.overtime ? ' checked' : '') + '><span>超过直播时间继续运行（直到直播间关闭）</span></label>' +
+    '<label class="ck"><input type="checkbox" id="tgManualLive"' + (f.manualLive ? ' checked' : '') + '><span>手动速度只在直播时段发送</span></label>' +
+    '<label class="ck"><input type="checkbox" id="tgRot"' + (f.rotOn ? ' checked' : '') + '><span>随机轮换间隔（每5~10分钟，全部栏目，3~7秒）</span></label>' +
+    '<div class="sm" style="margin-top:8px">手动速度需同时勾选上面的"按目标自动控速"。生效后不受今日份额、月目标、每分钟上限限制（最快每 2 秒一条，不需要设月目标）。轮换间隔：目标要在每分钟 8.6~20 条之间（对应 3~7 秒）；每 5~10 分钟把全部栏目的间隔改成 3~7 秒内的随机范围，并自动校正节奏，使任意 10 分钟内数量不低于目标的 95%（发送失败多的时候无法保证）。会改写全部栏目的间隔设置。</div>' +
 
-    // 6. 控速范围
-    '<div class="card"><div class="card-title"><span>控速范围</span><span class="pill">全量小栏目多选</span></div>' +
-    '<div class="sm">和评论助手里的「控速范围」一样；应用后会关闭整场安排，改用下面的速度，在所选范围里轮流发送。</div>' +
-    '<label class="t">范围类型</label><select id="sType"><option value="cats">自选小栏目</option><option value="group">某个大栏目</option><option value="preset">栏目方案</option></select>' +
+    '<label class="t">控速范围</label><select id="sType"><option value="cats">自选小栏目</option><option value="group">某个大栏目</option><option value="preset">栏目方案</option><option value="cur">当前栏目</option></select>' +
     '<div id="scBody" style="margin-top:10px"></div>' +
-    '<label class="t">速度（每分钟条数）</label><div class="row" style="margin-top:0"><input id="r1" type="number" min="0.5" step="1" value="' + (man[0] > 0 ? man[0] : 12) + '"><input id="r2" type="number" min="0.5" step="1" value="' + (man[1] > 0 ? man[1] : 18) + '"></div>' +
-    '<label class="ck" style="margin-top:10px"><input type="checkbox" id="go" checked><span>应用后立即开始</span></label>' +
-    '<div class="row"><button class="p" id="bScope">应用控速范围</button></div></div>' +
 
-    // 7. 快捷同步
-    '<div class="card"><button id="bSpd">只改速度（当前这一段/手动速度）</button><div class="row"><button id="bPull">📥 同步最新短语（只新增，不删除）</button></div></div>';
+    '<div class="inline-line" style="margin-top:12px">' +
+      '<span>时间按</span>' +
+      '<select id="tzSel" style="width:auto;min-width:120px"><option value="bj"' + (f.tz === 'bj' ? ' selected' : '') + '>北京时间</option><option value="local"' + (f.tz !== 'bj' ? ' selected' : '') + '>本地时间</option></select>' +
+    '</div>' +
+    '<div class="inline-line"><span>午场</span><input id="amS" class="sm-in" type="text" value="' + esc(f.amS) + '"><span>~</span><input id="amE" class="sm-in" type="text" value="' + esc(f.amE) + '"></div>' +
+    '<div class="inline-line"><span>晚场</span><input id="pmS" class="sm-in" type="text" value="' + esc(f.pmS) + '"><span>~</span><input id="pmE" class="sm-in" type="text" value="' + esc(f.pmE) + '"></div>' +
+
+    '<div class="board" id="calcBoard">' + calcBoardHtml(d, f, s) + '</div>' +
+    '<div class="row"><button type="button" class="p" id="bSaveTarget">应用目标与速度设置</button><button type="button" id="bPull">📥 同步最新短语（只新增）</button></div></div>';
 
   // 启停与同步
   $('bRun').onclick = () => send({type: 'run'}, d.name + ' 开始', d.id);
   $('bPause').onclick = () => send({type: 'pause'}, d.name + ' 暂停', d.id);
   $('bPull').onclick = () => send({type: 'pull'}, d.name + ' 同步最新短语', d.id);
 
-  // 方案按钮：点一下就按它运行
+  // 点击“方案按钮”直接按该方案运行
   Array.from(document.querySelectorAll('.preset-btn')).forEach((btn) => {
     btn.onclick = () => {
       const g = btn.getAttribute('data-pg') || '';
       const n = btn.getAttribute('data-pn') || '';
       if (!n) return;
-      f.psGroup = g;
-      f.psName = n;
-      if ($('psGroup')) $('psGroup').value = g;
-      if ($('psName')) $('psName').value = n;
       send({type: 'preset', group: g, name: n, runNow: true}, d.name + ' 运行方案「' + n + '」', d.id);
     };
   });
 
-  // 方案设置控件绑定
-  const psGroupSel = $('psGroup');
-  const allGrpNames = Array.from(new Set(gKeys.concat((d.groups || []).map((x) => x.g || '未分组')).concat(f.psGroup ? [f.psGroup] : [])));
-  psGroupSel.innerHTML = (allGrpNames.length ? allGrpNames : ['默认分组']).map((g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('');
-  if (f.psGroup && allGrpNames.indexOf(f.psGroup) >= 0) psGroupSel.value = f.psGroup;
-  psGroupSel.onchange = () => {
-    f.psGroup = psGroupSel.value;
-    const list = pm[f.psGroup] || [];
-    if (list.length && (!$('psName').value.trim() || list.indexOf($('psName').value.trim()) < 0)) {
-      $('psName').value = list[0];
-      f.psName = list[0];
-    }
-  };
+  // 方案设置事件
+  if (f.psGroup && grpOptions.indexOf(f.psGroup) >= 0) $('psGroup').value = f.psGroup;
+  $('psGroup').onchange = () => { f.psGroup = $('psGroup').value; };
   $('psName').oninput = () => { f.psName = $('psName').value; };
   $('psEnabled').onchange = () => { f.psEnabled = $('psEnabled').checked; };
   $('psAutoRun').onchange = () => { f.psAutoRun = $('psAutoRun').checked; };
 
-  const allCatsFlat = collectAllCats(d);
-  $('psCatBox').innerHTML = allCatsFlat.length
-    ? allCatsFlat.map((c) => {
+  $('psCatBox').innerHTML = allCats.length
+    ? allCats.map((c) => {
         const checked = f.psCats.indexOf(c.name) >= 0;
         return '<label class="cat-item' + (checked ? ' on' : '') + '"><input type="checkbox" data-pn="' + esc(c.name) + '"' + (checked ? ' checked' : '') + '><span>' + esc(c.label) + '</span></label>';
       }).join('')
@@ -411,128 +424,172 @@ function renderPanel() {
       inp.closest('.cat-item').classList.toggle('on', inp.checked);
     };
   });
+
+  const upsertConfiguredPreset = (name, group, enabled, cats) => {
+    const idx = f.configuredPresets.findIndex((x) => x.name === name);
+    const item = {name, group, enabled, cats: cats.slice()};
+    if (idx >= 0) f.configuredPresets[idx] = item;
+    else f.configuredPresets.push(item);
+  };
   $('bSavePresetCfg').onclick = () => {
     const name = $('psName').value.trim();
-    if (!name) return msg('请填写方案名称。');
+    if (!name) return msg('请先填写方案名称。');
     const grp = $('psGroup').value || '默认分组';
-    f.psGroup = grp;
-    f.psName = name;
+    f.psGroup = grp; f.psName = name;
     f.psEnabled = $('psEnabled').checked;
     f.psAutoRun = $('psAutoRun').checked;
+    upsertConfiguredPreset(name, grp, f.psEnabled, f.psCats);
+    renderPanel();
     send({
       type: 'preset_cfg',
       group: grp,
       name: name,
       enabled: f.psEnabled,
       autoRun: f.psAutoRun,
-      cats: f.psCats.slice()
-    }, d.name + ' 保存方案设置「' + name + '」', d.id);
+      cats: f.psCats.slice(),
+      configuredPresets: f.configuredPresets.slice()
+    }, d.name + ' 保存方案「' + name + '」', d.id);
+  };
+  $('bDelPresetCfg').onclick = () => {
+    const name = $('psName').value.trim();
+    if (!name) return msg('请先输入要移除的方案名称。');
+    f.configuredPresets = f.configuredPresets.filter((x) => x.name !== name);
+    renderPanel();
+    send({type: 'preset_cfg_del', name, configuredPresets: f.configuredPresets.slice()}, d.name + ' 移除方案「' + name + '」', d.id);
   };
 
-  // 间隔设置控件绑定
-  $('ivPerCat').onchange = () => {
-    f.ivPerCat = $('ivPerCat').checked;
-    $('ivCatRow').style.display = f.ivPerCat ? '' : 'none';
-  };
+  // 间隔设置事件
   $('bSaveInterval').onclick = () => {
     const minSec = Number($('ivMin').value);
-    const maxSec = Number($('ivMax').value);
-    const jitterSec = Number($('ivJitter').value) || 0;
-    const perCat = $('ivPerCat').checked;
-    const catMinSec = Number($('ivCatMin').value) || minSec;
-    const catMaxSec = Math.max(catMinSec, Number($('ivCatMax').value) || maxSec);
-    if (!(minSec > 0) || !(maxSec >= minSec)) return msg('请填写有效的间隔秒数区间。');
+    const maxSec = Math.max(minSec, Number($('ivMax').value) || minSec);
+    const jitterSec = Math.max(0, Number($('ivJitter').value) || 0);
+    if (!(minSec > 0)) return msg('请填写有效的间隔秒数。');
     f.ivMin = minSec; f.ivMax = maxSec; f.ivJitter = jitterSec;
-    f.ivRandom = $('ivRandom').checked; f.ivPerCat = perCat;
-    f.ivCatMin = catMinSec; f.ivCatMax = catMaxSec;
+    f.ivRandom = $('ivRandom').checked; f.ivPerCat = $('ivPerCat').checked;
     send({
       type: 'interval_cfg',
-      minSec: minSec,
-      maxSec: maxSec,
-      jitterSec: jitterSec,
-      random: f.ivRandom,
-      perCat: perCat,
-      catMinSec: catMinSec,
-      catMaxSec: catMaxSec
+      minSec, maxSec, jitterSec,
+      randomInterval: f.ivRandom,
+      perCatInterval: f.ivPerCat
     }, d.name + ' 间隔 ' + minSec + '~' + maxSec + '秒', d.id);
   };
 
-  // 目标与速度控件绑定
-  const readSpeed = () => {
-    const a = Number($('r1').value), b = Number($('r2').value);
-    if (!(a > 0)) { msg('请填速度。'); return null; }
-    if ((a > 18 || b > 18) && !confirm('速度超过 18 条/分，账号被限制的风险更高，确定吗？')) return null;
-    return [a, Math.max(a, b || a)];
+  // 目标与速度看板实时联动
+  const syncTargetForm = () => {
+    f.monthTarget = Math.max(0, Number($('tgMonth').value) || 0);
+    f.perMinCap = Math.max(1, Number($('tgCap').value) || 11);
+    f.extraSent = Math.max(0, Number($('tgExtra').value) || 0);
+    f.autoPace = $('tgAuto').checked;
+    f.manualOn = $('tgManualOn').checked;
+    f.manualMin = Math.max(0.5, Number($('tgMan1').value) || 7.5);
+    f.manualMax = Math.max(f.manualMin, Number($('tgMan2').value) || f.manualMin);
+    f.everyMin = Math.max(1, Number($('tgEv1').value) || 5);
+    f.everyMax = Math.max(f.everyMin, Number($('tgEv2').value) || f.everyMin);
+    f.overtime = $('tgOvertime').checked;
+    f.manualLive = $('tgManualLive').checked;
+    f.rotOn = $('tgRot').checked;
+    f.tz = $('tzSel').value;
+    f.amS = $('amS').value.trim() || '12:50';
+    f.amE = $('amE').value.trim() || '16:00';
+    f.pmS = $('pmS').value.trim() || '19:50';
+    f.pmE = $('pmE').value.trim() || '01:30';
+    const cb = $('calcBoard');
+    if (cb) cb.innerHTML = calcBoardHtml(d, f, s);
   };
+  ['tgMonth', 'tgCap', 'tgExtra', 'tgAuto', 'tgManualOn', 'tgMan1', 'tgMan2', 'tgEv1', 'tgEv2', 'tgOvertime', 'tgManualLive', 'tgRot', 'tzSel', 'amS', 'amE', 'pmS', 'pmE'].forEach((id) => {
+    const el = $(id);
+    if (el) { el.oninput = syncTargetForm; el.onchange = syncTargetForm; }
+  });
+
   $('bSaveTarget').onclick = () => {
-    const dailyTarget = Number($('tgDaily').value);
-    const minPerMin = Number($('tgMinRate').value);
-    const maxPerMin = Math.max(minPerMin, Number($('tgMaxRate').value) || minPerMin);
-    const maxPerMinCap = Number($('tgCap').value) || 20;
-    if (!(dailyTarget > 0) || !(minPerMin > 0)) return msg('请填写有效的目标与速度数值。');
-    if ((minPerMin > 18 || maxPerMin > 18) && !confirm('目标速度超过 18 条/分，账号被限制的风险更高，确定吗？')) return;
-    f.tgDaily = dailyTarget;
-    f.tgMinRate = minPerMin;
-    f.tgMaxRate = maxPerMin;
-    f.tgMaxPerMinCap = maxPerMinCap;
-    f.tgAutoPace = $('tgAutoPace').checked;
-    f.tgGuard95 = $('tgGuard95').checked;
-    if ($('r1')) $('r1').value = minPerMin;
-    if ($('r2')) $('r2').value = maxPerMin;
-    send({
+    syncTargetForm();
+    if (f.manualMax > 18 && !confirm('手动速度上限超过 18 条/分，账号被限制的风险更高，确定吗？')) return;
+    const payload = {
       type: 'target_cfg',
-      dailyTarget: dailyTarget,
-      minPerMin: minPerMin,
-      maxPerMin: maxPerMin,
-      maxPerMinCap: maxPerMinCap,
-      autoPace: f.tgAutoPace,
-      guard95: f.tgGuard95,
-      r1: minPerMin,
-      r2: maxPerMin
-    }, d.name + ' 目标' + dailyTarget + '条 / ' + minPerMin + '~' + maxPerMin + '条/分', d.id);
+      target: f.monthTarget,
+      cap: f.perMinCap,
+      baseSent: f.extraSent,
+      auto: f.autoPace,
+      manualOn: f.manualOn,
+      manualMin: f.manualMin,
+      manualMax: f.manualMax,
+      everyMin: f.everyMin,
+      everyMax: f.everyMax,
+      overtime: f.overtime,
+      manualLive: f.manualLive,
+      rotOn: f.rotOn,
+      tz: f.tz,
+      amS: f.amS, amE: f.amE, pmS: f.pmS, pmE: f.pmE,
+      scope: {
+        type: s.type,
+        group: s.group,
+        cats: s.cats.slice(),
+        preset: s.preset ? [s.pg, s.pn] : null
+      }
+    };
+    send(payload, d.name + ' 更新目标与速度设置', d.id);
   };
 
   // 控速范围
   $('sType').value = s.type;
-  $('sType').onchange = () => { s.type = $('sType').value; renderScope(d); };
-  $('bSpd').onclick = () => { const v = readSpeed(); if (v) send({type: 'speed', r1: v[0], r2: v[1]}, d.name + ' 速度 ' + v[0] + '~' + v[1], d.id); };
-  $('bScope').onclick = () => {
-    const v = readSpeed(); if (!v) return;
-    const c = {type: 'scope', stype: s.type, start: $('go').checked, r1: v[0], r2: v[1]};
-    let lab;
-    if (s.type === 'cats') {
-      if (!s.cats.length) return msg('请至少勾选一个小栏目。');
-      c.cats = s.cats.slice(); lab = '自选 ' + s.cats.length + ' 个小栏目';
-    } else if (s.type === 'group') {
-      c.group = s.group; lab = '大栏目「' + (s.group || '未分组') + '」';
-    } else {
-      if (!$('sp').value) return msg('这台设备还没有栏目方案。');
-      c.pg = $('sg').value; c.pn = $('sp').value; lab = '栏目方案「' + c.pn + '」';
-    }
-    send(c, d.name + ' 控速范围：' + lab, d.id);
-  };
+  $('sType').onchange = () => { s.type = $('sType').value; renderScope(d); syncTargetForm(); };
   renderScope(d);
 }
 
-function collectAllCats(d) {
-  const gs = d.groups || [];
-  const map = new Map();
-  gs.forEach((x) => {
-    (x.cats || []).forEach((item) => {
-      const p = parseNameAndCount(item);
-      if (!p.name) return;
-      const prev = map.get(p.name);
-      const count = p.count != null ? p.count : (prev ? prev.count : null);
-      const label = count != null && count >= 0 ? p.name + '(' + count + ')' : p.name;
-      map.set(p.name, {name: p.name, count: count, label: label});
-    });
+/* ---------- 统计与测算看板（图3底部样式） ---------- */
+function parseHM(str) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((str || '').trim());
+  return m ? (+m[1]) * 60 + (+m[2]) : null;
+}
+function dailyMinutes(f) {
+  let sum = 0;
+  [[f.amS, f.amE], [f.pmS, f.pmE]].forEach(([a, b]) => {
+    const x = parseHM(a), y = parseHM(b);
+    if (x == null || y == null) return;
+    let end = y;
+    if (end <= x) end += 1440;
+    sum += (end - x);
   });
-  return Array.from(map.values());
+  return sum || 360;
+}
+function calcBoardHtml(d, f, s) {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const remDays = Math.max(1, daysInMonth - day + 1);
+  const st = d.stats || {};
+  const todaySent = Number(st.todaySent ?? 0);
+  const monthBeforeToday = Number(st.monthBeforeToday ?? 0);
+  const scriptMonthTotal = monthBeforeToday + todaySent;
+  const totalMonthSent = scriptMonthTotal + (Number(f.extraSent) || 0);
+  const remMonth = Math.max(0, (Number(f.monthTarget) || 0) - totalMonthSent);
+  const beforePlusExtra = Math.max(0, (Number(f.monthTarget) || 0) - (monthBeforeToday + (Number(f.extraSent) || 0)));
+  const todayQuota = Math.max(0, Math.ceil(beforePlusExtra / remDays));
+  const todayRem = Math.max(0, todayQuota - todaySent);
+  const dayMin = dailyMinutes(f);
+  const needRate = dayMin > 0 ? (todayRem / dayMin).toFixed(2) : '0.00';
+
+  const scopeDesc = s.type === 'cats'
+    ? '自选 ' + s.cats.length + ' 个栏目轮流发'
+    : (s.type === 'group' ? '大栏目「' + (s.group || '未分组') + '」' : (s.type === 'preset' ? '栏目方案「' + (s.pn || '') + '」' : '当前栏目'));
+
+  return '<div>月目标 ' + esc(f.monthTarget) + ' · 本月已发 ' + esc(totalMonthSent) + ' · 还差 ' + esc(remMonth) + '</div>' +
+    '<div>控速范围：' + esc(scopeDesc) + '</div>' +
+    '<div>手动速度：每分钟 ' + esc(f.manualMin) + '~' + esc(f.manualMax) + ' 条，每 ' + esc(f.everyMin) + '~' + esc(f.everyMax) + ' 分钟换一次</div>' +
+    '<div>今日份额 ' + esc(todayQuota) + ' 条 = （月目标 - 今天之前已发 ' + esc(monthBeforeToday + (Number(f.extraSent) || 0)) + '）÷ 本月还有 ' + esc(remDays) + ' 个直播日（含今天）</div>' +
+    '<div>份额当天固定不变，明天用最新累计重新算；没完成的会自动摊给剩下的天数</div>' +
+    '<div>今日：已发 ' + esc(todaySent) + ' · 还差 ' + esc(todayRem) + ' · 今日直播约 ' + esc(dayMin) + ' 分钟</div>' +
+    '<div>系统算出的需要速度：每分钟 ' + esc(needRate) + ' 条，仅供参考（' + (f.manualOn && f.autoPace ? '当前按手动速度发' : (f.autoPace ? '当前按自动控速发' : '当前未开启自动控速')) + '）</div>';
 }
 
-/* ---------- 控速范围选择区（全部小栏目完整展开 + 多选 + 数量显示） ---------- */
+/* ---------- 控速范围选择区（全部小栏目带短语数量完整展开 + 多选） ---------- */
 function renderScope(d) {
   const s = sel[d.id], body = $('scBody'), gs = d.groups || [];
+  if (!body) return;
+  if (s.type === 'cur') {
+    body.innerHTML = '<div class="sm">跟随设备当前选中的小栏目发送。</div>';
+    return;
+  }
   if (s.type === 'preset') {
     body.innerHTML = '<div class="grid2"><select id="sg"></select><select id="sp"></select></div>';
     fillPair($('sg'), $('sp'), presetMap(d), s.pg, s.pn);
@@ -542,7 +599,10 @@ function renderScope(d) {
     keep();
     return;
   }
-  if (!gs.length) { body.innerHTML = '<div class="sm">这台设备还没有栏目数据（请先把扩展更新到最新版本，并等它汇报一次）。</div>'; return; }
+  if (!gs.length) {
+    body.innerHTML = '<div class="sm">这台设备还没有栏目数据，请先在设备上刷新或汇报一次。</div>';
+    return;
+  }
   if (s.type === 'group') {
     if (!gs.some((x) => x.g === s.group)) s.group = gs[0].g;
     body.innerHTML = '<div class="sm">选一个大栏目：</div><div class="chips" style="flex-wrap:wrap">' +
@@ -551,7 +611,7 @@ function renderScope(d) {
     return;
   }
 
-  const allFlat = collectAllCats(d);
+  const allFlat = collectCats(d);
   const allCatNames = allFlat.map((x) => x.name);
   const labelMap = {};
   allFlat.forEach((x) => { labelMap[x.name] = x.label; });
@@ -562,7 +622,7 @@ function renderScope(d) {
     gs.map((x) => {
       const gName = x.g || '未分组';
       const items = (x.cats || []).map((item) => {
-        const p = parseNameAndCount(item);
+        const p = parseCat(item);
         const lb = labelMap[p.name] || catLabel(item);
         const checked = s.cats.indexOf(p.name) >= 0;
         return '<label class="cat-item' + (checked ? ' on' : '') + '"><input type="checkbox" data-n="' + esc(p.name) + '"' + (checked ? ' checked' : '') + '><span>' + esc(lb) + '</span></label>';
@@ -583,6 +643,8 @@ function renderScope(d) {
       const lbl = x.closest('.cat-item');
       if (lbl) lbl.classList.toggle('on', on);
     });
+    const cb = $('calcBoard');
+    if (cb && devOf(cur)) cb.innerHTML = calcBoardHtml(devOf(cur), initState(devOf(cur)), s);
   };
 
   Array.from(body.querySelectorAll('input[data-n]')).forEach((x) => {
