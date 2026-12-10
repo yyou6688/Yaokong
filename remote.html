@@ -1,678 +1,2749 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="遥控器">
-<title>迪家 · 遥控器</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0 auto;background:#020617;color:#e2e8f0;font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:12px 12px 72px;max-width:720px}
-h1{font-size:18px;margin:6px 0 10px;display:flex;justify-content:space-between;align-items:center}
-.card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:14px;margin-bottom:12px}
-.card-title{font-size:16px;font-weight:700;color:#f8fafc;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.row>*{flex:1;min-width:110px}
-input,select{width:100%;background:#020617;color:#fff;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:14px}
-input.sm-in{width:auto;min-width:72px;max-width:110px;display:inline-block;padding:6px 8px;font-size:14px}
-button{border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:700;color:#fff;background:#334155;width:100%;cursor:pointer}
-button:active{transform:scale(.97)}
-.g{background:#059669}.y{background:#d97706}.p{background:#db2777}.b{background:#2563eb}.r{background:#dc2626}
-.s{background:#1e293b;border:1px solid #334155;font-size:13px;padding:7px 11px;width:auto;font-weight:600;border-radius:9px}
-.sm{font-size:12px;color:#94a3b8}.ok{color:#34d399}.bad{color:#f87171}.warn{color:#fcd34d}
-label.t{display:block;font-size:12px;color:#94a3b8;margin:10px 0 4px}
-.tabs,.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
-.tab,.chip{flex:none;width:auto;background:#1e293b;border:1px solid #334155;font-size:14px;padding:9px 14px}
-.chip{font-size:13px;padding:7px 12px}
-.tab.on{background:#db2777;border-color:#db2777}
-.chip.on{background:#2563eb;border-color:#2563eb}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.ck{display:flex;align-items:center;gap:8px;background:#020617;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:14px;color:#e2e8f0;cursor:pointer;margin-top:8px}
-.ck input{width:18px;height:18px;flex:none;padding:0;margin:0}
-.all-box{max-height:280px;overflow-y:auto;background:#020617;border:1px solid #334155;border-radius:12px;padding:10px}
-.grp-sec+.grp-sec{margin-top:10px;padding-top:8px;border-top:1px solid #1e293b}
-.grp-title{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:#cbd5e1;margin-bottom:6px}
-.cat-wrap{display:flex;flex-wrap:wrap;gap:8px}
-.cat-item{display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:5px 9px;font-size:13px;color:#e2e8f0;cursor:pointer}
-.cat-item.on{background:#172554;border-color:#3b82f6;color:#fff}
-.cat-item input{width:16px;height:16px;flex:none;padding:0;margin:0}
-.preset-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.preset-btn{width:auto;flex:none;padding:10px 14px;font-size:14px;border-radius:10px;background:#1e293b;border:1px solid #475569;color:#f8fafc;font-weight:700}
-.preset-btn.active{background:#db2777;border-color:#f472b6;color:#fff}
-.sub-card{background:#020617;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-top:10px}
-.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#1e293b;color:#cbd5e1}
-.inline-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:14px}
-.board{background:#020617;border:1px solid #334155;border-radius:12px;padding:12px;margin-top:12px;font-size:13px;line-height:1.75;color:#cbd5e1}
-.board div{margin-bottom:2px}
-</style>
-</head>
-<body>
-<h1>📡 迪家遥控器 <button class="s" id="btnSet">设置</button></h1>
-
-<div class="card" id="setBox" style="display:none">
-  <label class="t" style="margin-top:0">GitHub Token（只保存在这台设备）</label>
-  <input id="tk" type="password" placeholder="ghp_...">
-  <label class="t">Gist ID（可直接粘贴"新设备链接"）</label>
-  <input id="gid" type="text" placeholder="工具「云同步」里的 Gist ID">
-  <div class="row"><button class="g" id="btnSave">保存</button></div>
-</div>
-
-<div class="tabs" id="tabs"></div>
-<div class="sm" id="msg" style="min-height:20px;margin:2px 2px 10px"></div>
-<div id="panel"></div>
-<div class="row"><button class="s" id="btnRefresh" style="width:100%">刷新</button></div>
-
-<script>
-(() => {
-'use strict';
-const $ = (id) => document.getElementById(id);
-const KEY = 'dyc_remote_cfg', TABK = 'dyc_remote_tab', CMD = 'remote_cmd.json';
-let cfg = {token: '', gid: ''}, devs = [], sel = {}, stMap = {}, sig = '', sending = false, cur = 'all';
-try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); cur = localStorage.getItem(TABK) || 'all'; } catch (e) {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
-const q = /[?&]g=([0-9a-fA-F]+)/.exec(location.search);
-if (q && !cfg.gid) { cfg.gid = q[1]; save(); }
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const msg = (t) => { const e = $('msg'); if (e) e.textContent = t; };
-const devOf = (id) => devs.find((d) => d.id === id);
-const ageOf = (d) => Math.round((Date.now() - d.at) / 1000);
-const isOff = (d) => ageOf(d) > 330;
-const sigOf = () => JSON.stringify([cur, devs.map((d) => [d.id, d.groups, d.presets, d.cfg, d.stats])]);
-
-async function gist(method, body) {
-  const r = await fetch('https://api.github.com/gists/' + cfg.gid + (method === 'GET' ? '?t=' + Date.now() : ''), {
-    method, cache: 'no-store',
-    headers: Object.assign({Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json'}, body ? {'Content-Type': 'application/json'} : {}),
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
-}
-async function refresh() {
-  if (!cfg.token || !cfg.gid) { msg('请先点右上角「设置」，填好 Token 和 Gist ID。'); return; }
-  try {
-    const g = await gist('GET');
-    devs = [];
-    Object.keys(g.files).forEach((n) => {
-      if (n.indexOf('remote_dev_') !== 0) return;
-      try { const d = JSON.parse(g.files[n].content); if (Date.now() - d.at < 86400000) devs.push(d); } catch (e) {}
-    });
-    devs.sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    if (cur !== 'all' && !devOf(cur)) cur = 'all';
-    renderTabs();
-    const s = sigOf();
-    if (s !== sig) { sig = s; renderPanel(); } else updateStat();
-  } catch (e) { msg('⚠️ 刷新失败：' + e.message); }
-}
-
-/* ---------- 标签与状态 ---------- */
-function dot(d) { return isOff(d) ? '⚫' : (d.running ? '🟢' : '⏸'); }
-function renderTabs() {
-  const items = [['all', '全部设备']].concat(devs.map((d) => [d.id, dot(d) + ' ' + d.name]));
-  $('tabs').innerHTML = items.map((x) => '<button class="tab' + (x[0] === cur ? ' on' : '') + '" data-id="' + esc(x[0]) + '">' + esc(x[1]) + '</button>').join('');
-  Array.from($('tabs').children).forEach((b) => {
-    b.onclick = () => {
-      cur = b.getAttribute('data-id');
-      try { localStorage.setItem(TABK, cur); } catch (e) {}
-      renderTabs(); renderPanel(); sig = sigOf();
-    };
-  });
-}
-function scopeText(d) {
-  const s = d.scope;
-  if (!s) return '当前栏目';
-  if (!s.auto || !s.manualOn) return s.plan ? '整场安排运行中' : '未开启控速范围';
-  if (s.type === 'group') return '大栏目「' + (s.group || '未分组') + '」';
-  if (s.type === 'cats') return '自选 ' + (s.cats || []).length + ' 个小栏目';
-  if (s.type === 'preset') return s.preset ? '栏目方案「' + s.preset[1] + '」' : '栏目方案';
-  return '当前栏目「' + (s.cur || '') + '」';
-}
-function statHtml(d) {
-  const age = ageOf(d), tag = isOff(d) ? '⚫ 离线' : (d.running ? '🟢 运行中' : '⏸ 已暂停');
-  const a = d.ack ? '<div class="sm ' + (d.ack.ok ? 'ok' : 'bad') + '">最近指令：' + (d.ack.ok ? '✔ ' : '✘ ') + esc(d.ack.msg) + '</div>' : '';
-  return '<div style="display:flex;justify-content:space-between"><b>' + esc(d.name) + '</b><span class="sm">' + tag + '</span></div>' +
-    '<div class="sm">当前方案：' + esc(d.preset || '无') + ' · 手动速度 ' + esc((d.manual || [0, 0]).join('~')) + ' · ' + (age < 90 ? age + ' 秒前' : Math.round(age / 60) + ' 分钟前') + '</div>' +
-    '<div class="sm">控速范围：' + esc(scopeText(d)) + '</div>' +
-    '<div class="sm" style="color:#cbd5e1;word-break:break-all">' + esc(d.status) + '</div>' + a;
-}
-function updateStat() { const d = devOf(cur), e = $('stat'); if (d && e) e.innerHTML = statHtml(d); }
-
-/* ---------- 发指令 ---------- */
-async function send(c, label, to) {
-  if (!cfg.token || !cfg.gid) return msg('请先点右上角「设置」。');
-  if (sending) return;
-  const d = devOf(to);
-  if (d && isOff(d) && !confirm('「' + d.name + '」现在显示离线，指令要等它重新上线才会执行（10 分钟内有效）。仍要发送吗？')) return;
-  sending = true; msg('⏳ 正在发送…');
-  try {
-    const g = await gist('GET');
-    let list = [];
-    try { list = JSON.parse(g.files[CMD].content).cmds || []; } catch (e) {}
-    c.t = Date.now(); c.id = c.t.toString(36) + Math.random().toString(36).slice(2, 5); c.to = to;
-    list = list.filter((x) => c.t - x.t < 3600000).concat([c]).slice(-25);
-    const files = {}; files[CMD] = {content: JSON.stringify({cmds: list})};
-    await gist('PATCH', {files});
-    msg('✔ 已发出：' + label + '（设备约 20 秒内执行，结果显示在设备状态里）');
-  } catch (e) { msg('❌ 发送失败：' + e.message); }
-  finally { sending = false; }
-}
-
-/* ---------- 小栏目解析（带短语数量） ---------- */
-function parseCat(raw) {
-  if (raw == null) return {name: '', count: null};
-  if (typeof raw === 'string') {
-    const m = /^(.*?)[(（](\d+)[)）]\s*$/.exec(raw.trim());
-    if (m) return {name: m[1].trim(), count: Number(m[2])};
-    return {name: raw.trim(), count: null};
-  }
-  if (typeof raw === 'object') {
-    const p = parseCat(String(raw.name ?? raw.n ?? raw.title ?? ''));
-    const arr = raw.phrases ?? raw.items ?? raw.list ?? raw.texts;
-    if (Array.isArray(arr)) return {name: p.name, count: arr.length};
-    const num = raw.count ?? raw.cnt ?? raw.num ?? raw.total ?? raw.size ?? raw.phraseCount;
-    if (num != null && num !== '' && !Number.isNaN(Number(num))) return {name: p.name, count: Number(num)};
-    return p;
-  }
-  return {name: String(raw), count: null};
-}
-function catName(item) { return parseCat(item).name; }
-function catLabel(item) {
-  const {name, count} = parseCat(item);
-  if (!name) return '';
-  return count != null && count >= 0 ? name + '(' + count + ')' : name;
-}
-
-/* ---------- 状态初始化 ---------- */
-function initSel(d) {
-  if (sel[d.id]) return sel[d.id];
-  const s = d.scope || {}, gs = d.groups || [];
-  sel[d.id] = {
-    type: (s.type && s.type !== 'cur') ? s.type : 'cats',
-    group: s.group != null ? s.group : (gs[0] ? gs[0].g : ''),
-    cats: (s.cats || []).map(catName).filter(Boolean),
-    pg: s.preset ? s.preset[0] : '', pn: s.preset ? s.preset[1] : ''
-  };
-  return sel[d.id];
-}
-function initState(d) {
-  if (stMap[d.id]) return stMap[d.id];
-  const c = d.cfg || {};
-  // 已配置的方案（只有在方案设置里配置/保存的才显示在“方案按钮”板块）
-  const configuredPresets = Array.isArray(c.configuredPresets)
-    ? c.configuredPresets.slice()
-    : (Array.isArray(d.configuredPresets) ? d.configuredPresets.slice() : []);
-  stMap[d.id] = {
-    // 方案设置 + 已配置方案按钮
-    configuredPresets: configuredPresets,
-    psGroup: c.preGroup || (d.groups && d.groups[0] ? d.groups[0].g : '默认分组'),
-    psName: c.preName || '',
-    psEnabled: c.preEnabled !== false,
-    psAutoRun: c.preAutoRun !== false,
-    psCats: Array.isArray(c.preCats) ? c.preCats.map(catName).filter(Boolean) : [],
-    // 间隔设置
-    ivMin: c.minSec ?? 3,
-    ivMax: c.maxSec ?? 6,
-    ivJitter: c.jitterSec ?? 1,
-    ivRandom: c.randomInterval !== false,
-    ivPerCat: !!c.perCatInterval,
-    // 目标与速度（图2 + 图3）
-    monthTarget: c.target ?? 170000,
-    perMinCap: c.cap ?? 11,
-    extraSent: c.baseSent ?? 3700,
-    autoPace: c.auto !== false,
-    manualOn: c.manualOn !== false,
-    manualMin: c.manualMin ?? (d.manual && d.manual[0] > 0 ? d.manual[0] : 7.5),
-    manualMax: c.manualMax ?? (d.manual && d.manual[1] > 0 ? d.manual[1] : 10.5),
-    everyMin: c.everyMin ?? 5,
-    everyMax: c.everyMax ?? 10,
-    overtime: c.overtime !== false,
-    manualLive: c.manualLive !== false,
-    rotOn: !!c.rotOn,
-    // 时间与时段（图3）
-    tz: c.tz || 'bj',
-    amS: c.amS || '12:50',
-    amE: c.amE || '16:00',
-    pmS: c.pmS || '19:50',
-    pmE: c.pmE || '01:30'
-  };
-  return stMap[d.id];
-}
-
-function presetMap(d) {
-  const m = {};
-  (d.presets || []).forEach((p) => {
-    const g = Array.isArray(p) ? (p[0] || '默认分组') : (p.group || '默认分组');
-    const n = Array.isArray(p) ? p[1] : (p.name || p.title || '');
-    if (!n) return;
-    (m[g] = m[g] || []);
-    if (m[g].indexOf(n) < 0) m[g].push(n);
-  });
-  return m;
-}
-function fillPair(gsEl, psEl, m, g0, p0) {
-  const gk = Object.keys(m);
-  gsEl.innerHTML = gk.map((g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('') || '<option value="">（无方案）</option>';
-  if (g0 && m[g0]) gsEl.value = g0;
-  const fillP = (keep) => {
-    const list = m[gsEl.value] || [];
-    psEl.innerHTML = list.map((p) => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('') || '<option value="">（无方案）</option>';
-    if (keep && list.indexOf(keep) >= 0) psEl.value = keep;
-  };
-  fillP(p0);
-  gsEl.onchange = () => fillP('');
-}
-
-function collectCats(d) {
-  const map = new Map();
-  (d.groups || []).forEach((x) => {
-    (x.cats || []).forEach((item) => {
-      const p = parseCat(item);
-      if (!p.name) return;
-      const prev = map.get(p.name);
-      const count = p.count != null ? p.count : (prev ? prev.count : null);
-      map.set(p.name, {name: p.name, count: count, label: count != null && count >= 0 ? p.name + '(' + count + ')' : p.name});
-    });
-  });
-  return Array.from(map.values());
-}
-
-/* ---------- 渲染面板 ---------- */
-function renderPanel() {
-  const p = $('panel');
-  if (cur === 'all') {
-    p.innerHTML =
-      '<div class="card"><b>对所有设备同时下指令</b>' +
-      '<div class="row"><button class="g" id="aRun" style="padding:16px">▶ 全部开始</button><button class="y" id="aPause" style="padding:16px">⏸ 全部暂停</button></div>' +
-      '<div class="row"><button id="aPull">📥 全部同步最新短语（只新增）</button></div>' +
-      '<div class="sm" style="margin-top:8px">点击上方单个设备标签，可使用方案按钮、方案设置、间隔设置与目标速度。</div></div>';
-    $('aRun').onclick = () => send({type: 'run'}, '全部开始', 'all');
-    $('aPause').onclick = () => send({type: 'pause'}, '全部暂停', 'all');
-    $('aPull').onclick = () => send({type: 'pull'}, '全部同步最新短语', 'all');
-    return;
-  }
-
-  const d = devOf(cur);
-  if (!d) { p.innerHTML = '<div class="card sm">还没有设备上线。请在每台设备的评论助手面板点「ID」完成设置。</div>'; return; }
-  const s = initSel(d), f = initState(d), allCats = collectCats(d);
-  const labelMap = {};
-  allCats.forEach((x) => { labelMap[x.name] = x.label; });
-
-  // 仅展示在“方案设置”里已配置且启用的方案按钮
-  const activeBtns = f.configuredPresets.filter((x) => x && x.name && x.enabled !== false);
-  const presetBtnsHtml = activeBtns.length
-    ? '<div class="preset-btns">' + activeBtns.map((x) => {
-        const isRun = d.preset === x.name;
-        return '<button type="button" class="preset-btn' + (isRun ? ' active' : '') + '" data-pg="' + esc(x.group || '') + '" data-pn="' + esc(x.name) + '">' +
-          (isRun ? '▶ ' : '') + esc(x.name) + (x.group ? ' · ' + esc(x.group) : '') + '</button>';
-      }).join('') + '</div>'
-    : '<div class="sm" style="margin-top:6px">尚未在下方「方案设置」中配置启用方案，配置并保存后会在这里显示按钮。</div>';
-
-  const grpOptions = Array.from(new Set(
-    (d.groups || []).map((x) => x.g || '未分组').concat(f.configuredPresets.map((x) => x.group || '默认分组')).concat(f.psGroup ? [f.psGroup] : [])
-  ));
-
-  p.innerHTML =
-    // 状态与启停
-    '<div class="card"><div id="stat">' + statHtml(d) + '</div>' +
-    '<div class="row"><button class="g" id="bRun" style="padding:16px">▶ 开始</button><button class="y" id="bPause" style="padding:16px">⏸ 暂停</button></div></div>' +
-
-    // 1. 方案按钮（点一下就按它运行 —— 仅显示“方案设置”里已配好的）
-    '<div class="card"><div class="card-title"><span>方案按钮（点一下就按它运行）</span><span class="pill">已配置 ' + activeBtns.length + ' 个</span></div>' +
-    '<div class="sm">仅展示在「方案设置」中配置并启用的方案；点击按钮立即按该方案运行。</div>' +
-    '<div id="presetBtnArea">' + presetBtnsHtml + '</div></div>' +
-
-    // 2. 方案设置（全部功能）
-    '<div class="card"><div class="card-title"><span>方案设置</span><span class="pill">配置后生成按钮</span></div>' +
-    '<div class="sm">在这里配置方案分组、方案名称、启用状态、关联小栏目与是否保存后立即运行；保存后才会出现在上方「方案按钮」中。</div>' +
-    '<div class="grid2"><select id="psGroup">' + grpOptions.map((g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('') + '</select>' +
-    '<input id="psName" type="text" placeholder="输入方案名称（如：冲刺拉票）" value="' + esc(f.psName) + '"></div>' +
-    '<div class="grid2">' +
-      '<label class="ck"><input type="checkbox" id="psEnabled"' + (f.psEnabled ? ' checked' : '') + '><span>启用方案（显示在方案按钮）</span></label>' +
-      '<label class="ck"><input type="checkbox" id="psAutoRun"' + (f.psAutoRun ? ' checked' : '') + '><span>保存后立即按此运行</span></label>' +
-    '</div>' +
-    '<div class="sub-card"><div class="sm" style="margin-bottom:6px">关联小栏目（可多选，含短语数量）：</div><div class="cat-wrap" id="psCatBox"></div></div>' +
-    '<div class="row">' +
-      '<button type="button" class="b" id="bSavePresetCfg">保存方案设置</button>' +
-      '<button type="button" class="s" id="bDelPresetCfg">移除当前名称方案</button>' +
-    '</div></div>' +
-
-    // 3. 间隔设置（全部功能，含“启用随机间隔”说明）
-    '<div class="card"><div class="card-title"><span>间隔设置</span><span class="pill">发送间隔</span></div>' +
-    '<div class="sm">设置基础发送间隔与随机抖动；<b>「启用随机间隔」</b>勾选时，每次在最短~最长间隔基础上叠加随机抖动；取消勾选则按基础间隔固定节奏发送，波动更小。</div>' +
-    '<label class="t">基础间隔区间（秒：最短 / 最长）</label>' +
-    '<div class="grid2" style="margin-top:0"><input id="ivMin" type="number" min="0.5" step="0.5" value="' + esc(f.ivMin) + '"><input id="ivMax" type="number" min="0.5" step="0.5" value="' + esc(f.ivMax) + '"></div>' +
-    '<label class="t">随机抖动（秒）</label>' +
-    '<input id="ivJitter" type="number" min="0" step="0.5" value="' + esc(f.ivJitter) + '">' +
-    '<div class="grid2">' +
-      '<label class="ck"><input type="checkbox" id="ivRandom"' + (f.ivRandom ? ' checked' : '') + '><span>启用随机间隔</span></label>' +
-      '<label class="ck"><input type="checkbox" id="ivPerCat"' + (f.ivPerCat ? ' checked' : '') + '><span>小栏目独立间隔</span></label>' +
-    '</div>' +
-    '<div class="row"><button type="button" class="b" id="bSaveInterval">应用间隔设置</button></div></div>' +
-
-    // 4. 目标与速度（完整功能：图2 + 图3）
-    '<div class="card"><div class="card-title"><span>目标与速度</span><span class="pill">完整节奏控制</span></div>' +
-    '<div class="inline-line">' +
-      '<span>月目标</span><input id="tgMonth" class="sm-in" type="number" min="0" step="100" value="' + esc(f.monthTarget) + '"><span>条</span>' +
-      '<span>每分钟上限</span><input id="tgCap" class="sm-in" type="number" min="1" step="1" value="' + esc(f.perMinCap) + '"><span>条</span>' +
-    '</div>' +
-    '<div class="inline-line">' +
-      '<span>本月脚本之外已发</span><input id="tgExtra" class="sm-in" type="number" min="0" step="10" value="' + esc(f.extraSent) + '"><span>条</span>' +
-    '</div>' +
-    '<label class="ck"><input type="checkbox" id="tgAuto"' + (f.autoPace ? ' checked' : '') + '><span>按目标自动控速（只在直播时段发送）</span></label>' +
-    '<div class="inline-line">' +
-      '<label class="ck" style="margin:0;flex:none;width:auto"><input type="checkbox" id="tgManualOn"' + (f.manualOn ? ' checked' : '') + '><span>手动指定速度</span></label>' +
-      '<span>每分钟</span><input id="tgMan1" class="sm-in" type="number" min="0.5" step="0.5" value="' + esc(f.manualMin) + '"><span>~</span>' +
-      '<input id="tgMan2" class="sm-in" type="number" min="0.5" step="0.5" value="' + esc(f.manualMax) + '"><span>条</span>' +
-    '</div>' +
-    '<div class="inline-line">' +
-      '<span>每</span><input id="tgEv1" class="sm-in" type="number" min="1" step="1" value="' + esc(f.everyMin) + '"><span>~</span>' +
-      '<input id="tgEv2" class="sm-in" type="number" min="1" step="1" value="' + esc(f.everyMax) + '"><span>分钟内随机换一次目标</span>' +
-    '</div>' +
-    '<label class="ck"><input type="checkbox" id="tgOvertime"' + (f.overtime ? ' checked' : '') + '><span>超过直播时间继续运行（直到直播间关闭）</span></label>' +
-    '<label class="ck"><input type="checkbox" id="tgManualLive"' + (f.manualLive ? ' checked' : '') + '><span>手动速度只在直播时段发送</span></label>' +
-    '<label class="ck"><input type="checkbox" id="tgRot"' + (f.rotOn ? ' checked' : '') + '><span>随机轮换间隔（每5~10分钟，全部栏目，3~7秒）</span></label>' +
-    '<div class="sm" style="margin-top:8px">手动速度需同时勾选上面的"按目标自动控速"。生效后不受今日份额、月目标、每分钟上限限制（最快每 2 秒一条，不需要设月目标）。轮换间隔：目标要在每分钟 8.6~20 条之间（对应 3~7 秒）；每 5~10 分钟把全部栏目的间隔改成 3~7 秒内的随机范围，并自动校正节奏，使任意 10 分钟内数量不低于目标的 95%（发送失败多的时候无法保证）。会改写全部栏目的间隔设置。</div>' +
-
-    '<label class="t">控速范围</label><select id="sType"><option value="cats">自选小栏目</option><option value="group">某个大栏目</option><option value="preset">栏目方案</option><option value="cur">当前栏目</option></select>' +
-    '<div id="scBody" style="margin-top:10px"></div>' +
-
-    '<div class="inline-line" style="margin-top:12px">' +
-      '<span>时间按</span>' +
-      '<select id="tzSel" style="width:auto;min-width:120px"><option value="bj"' + (f.tz === 'bj' ? ' selected' : '') + '>北京时间</option><option value="local"' + (f.tz !== 'bj' ? ' selected' : '') + '>本地时间</option></select>' +
-    '</div>' +
-    '<div class="inline-line"><span>午场</span><input id="amS" class="sm-in" type="text" value="' + esc(f.amS) + '"><span>~</span><input id="amE" class="sm-in" type="text" value="' + esc(f.amE) + '"></div>' +
-    '<div class="inline-line"><span>晚场</span><input id="pmS" class="sm-in" type="text" value="' + esc(f.pmS) + '"><span>~</span><input id="pmE" class="sm-in" type="text" value="' + esc(f.pmE) + '"></div>' +
-
-    '<div class="board" id="calcBoard">' + calcBoardHtml(d, f, s) + '</div>' +
-    '<div class="row"><button type="button" class="p" id="bSaveTarget">应用目标与速度设置</button><button type="button" id="bPull">📥 同步最新短语（只新增）</button></div></div>';
-
-  // 启停与同步
-  $('bRun').onclick = () => send({type: 'run'}, d.name + ' 开始', d.id);
-  $('bPause').onclick = () => send({type: 'pause'}, d.name + ' 暂停', d.id);
-  $('bPull').onclick = () => send({type: 'pull'}, d.name + ' 同步最新短语', d.id);
-
-  // 点击“方案按钮”直接按该方案运行
-  Array.from(document.querySelectorAll('.preset-btn')).forEach((btn) => {
-    btn.onclick = () => {
-      const g = btn.getAttribute('data-pg') || '';
-      const n = btn.getAttribute('data-pn') || '';
-      if (!n) return;
-      send({type: 'preset', group: g, name: n, runNow: true}, d.name + ' 运行方案「' + n + '」', d.id);
-    };
-  });
-
-  // 方案设置事件
-  if (f.psGroup && grpOptions.indexOf(f.psGroup) >= 0) $('psGroup').value = f.psGroup;
-  $('psGroup').onchange = () => { f.psGroup = $('psGroup').value; };
-  $('psName').oninput = () => { f.psName = $('psName').value; };
-  $('psEnabled').onchange = () => { f.psEnabled = $('psEnabled').checked; };
-  $('psAutoRun').onchange = () => { f.psAutoRun = $('psAutoRun').checked; };
-
-  $('psCatBox').innerHTML = allCats.length
-    ? allCats.map((c) => {
-        const checked = f.psCats.indexOf(c.name) >= 0;
-        return '<label class="cat-item' + (checked ? ' on' : '') + '"><input type="checkbox" data-pn="' + esc(c.name) + '"' + (checked ? ' checked' : '') + '><span>' + esc(c.label) + '</span></label>';
-      }).join('')
-    : '<span class="sm">暂无小栏目数据</span>';
-  Array.from($('psCatBox').querySelectorAll('input[data-pn]')).forEach((inp) => {
-    inp.onchange = () => {
-      const n = inp.getAttribute('data-pn');
-      const idx = f.psCats.indexOf(n);
-      if (inp.checked && idx < 0) f.psCats.push(n);
-      if (!inp.checked && idx >= 0) f.psCats.splice(idx, 1);
-      inp.closest('.cat-item').classList.toggle('on', inp.checked);
-    };
-  });
-
-  const upsertConfiguredPreset = (name, group, enabled, cats) => {
-    const idx = f.configuredPresets.findIndex((x) => x.name === name);
-    const item = {name, group, enabled, cats: cats.slice()};
-    if (idx >= 0) f.configuredPresets[idx] = item;
-    else f.configuredPresets.push(item);
-  };
-  $('bSavePresetCfg').onclick = () => {
-    const name = $('psName').value.trim();
-    if (!name) return msg('请先填写方案名称。');
-    const grp = $('psGroup').value || '默认分组';
-    f.psGroup = grp; f.psName = name;
-    f.psEnabled = $('psEnabled').checked;
-    f.psAutoRun = $('psAutoRun').checked;
-    upsertConfiguredPreset(name, grp, f.psEnabled, f.psCats);
-    renderPanel();
-    send({
-      type: 'preset_cfg',
-      group: grp,
-      name: name,
-      enabled: f.psEnabled,
-      autoRun: f.psAutoRun,
-      cats: f.psCats.slice(),
-      configuredPresets: f.configuredPresets.slice()
-    }, d.name + ' 保存方案「' + name + '」', d.id);
-  };
-  $('bDelPresetCfg').onclick = () => {
-    const name = $('psName').value.trim();
-    if (!name) return msg('请先输入要移除的方案名称。');
-    f.configuredPresets = f.configuredPresets.filter((x) => x.name !== name);
-    renderPanel();
-    send({type: 'preset_cfg_del', name, configuredPresets: f.configuredPresets.slice()}, d.name + ' 移除方案「' + name + '」', d.id);
-  };
-
-  // 间隔设置事件
-  $('bSaveInterval').onclick = () => {
-    const minSec = Number($('ivMin').value);
-    const maxSec = Math.max(minSec, Number($('ivMax').value) || minSec);
-    const jitterSec = Math.max(0, Number($('ivJitter').value) || 0);
-    if (!(minSec > 0)) return msg('请填写有效的间隔秒数。');
-    f.ivMin = minSec; f.ivMax = maxSec; f.ivJitter = jitterSec;
-    f.ivRandom = $('ivRandom').checked; f.ivPerCat = $('ivPerCat').checked;
-    send({
-      type: 'interval_cfg',
-      minSec, maxSec, jitterSec,
-      randomInterval: f.ivRandom,
-      perCatInterval: f.ivPerCat
-    }, d.name + ' 间隔 ' + minSec + '~' + maxSec + '秒', d.id);
-  };
-
-  // 目标与速度看板实时联动
-  const syncTargetForm = () => {
-    f.monthTarget = Math.max(0, Number($('tgMonth').value) || 0);
-    f.perMinCap = Math.max(1, Number($('tgCap').value) || 11);
-    f.extraSent = Math.max(0, Number($('tgExtra').value) || 0);
-    f.autoPace = $('tgAuto').checked;
-    f.manualOn = $('tgManualOn').checked;
-    f.manualMin = Math.max(0.5, Number($('tgMan1').value) || 7.5);
-    f.manualMax = Math.max(f.manualMin, Number($('tgMan2').value) || f.manualMin);
-    f.everyMin = Math.max(1, Number($('tgEv1').value) || 5);
-    f.everyMax = Math.max(f.everyMin, Number($('tgEv2').value) || f.everyMin);
-    f.overtime = $('tgOvertime').checked;
-    f.manualLive = $('tgManualLive').checked;
-    f.rotOn = $('tgRot').checked;
-    f.tz = $('tzSel').value;
-    f.amS = $('amS').value.trim() || '12:50';
-    f.amE = $('amE').value.trim() || '16:00';
-    f.pmS = $('pmS').value.trim() || '19:50';
-    f.pmE = $('pmE').value.trim() || '01:30';
-    const cb = $('calcBoard');
-    if (cb) cb.innerHTML = calcBoardHtml(d, f, s);
-  };
-  ['tgMonth', 'tgCap', 'tgExtra', 'tgAuto', 'tgManualOn', 'tgMan1', 'tgMan2', 'tgEv1', 'tgEv2', 'tgOvertime', 'tgManualLive', 'tgRot', 'tzSel', 'amS', 'amE', 'pmS', 'pmE'].forEach((id) => {
-    const el = $(id);
-    if (el) { el.oninput = syncTargetForm; el.onchange = syncTargetForm; }
-  });
-
-  $('bSaveTarget').onclick = () => {
-    syncTargetForm();
-    if (f.manualMax > 18 && !confirm('手动速度上限超过 18 条/分，账号被限制的风险更高，确定吗？')) return;
-    const payload = {
-      type: 'target_cfg',
-      target: f.monthTarget,
-      cap: f.perMinCap,
-      baseSent: f.extraSent,
-      auto: f.autoPace,
-      manualOn: f.manualOn,
-      manualMin: f.manualMin,
-      manualMax: f.manualMax,
-      everyMin: f.everyMin,
-      everyMax: f.everyMax,
-      overtime: f.overtime,
-      manualLive: f.manualLive,
-      rotOn: f.rotOn,
-      tz: f.tz,
-      amS: f.amS, amE: f.amE, pmS: f.pmS, pmE: f.pmE,
-      scope: {
-        type: s.type,
-        group: s.group,
-        cats: s.cats.slice(),
-        preset: s.preset ? [s.pg, s.pn] : null
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>迪家评论库 · 管理、生成与遥控工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              500: '#ec4899',
+              600: '#db2777',
+            }
+          }
+        }
       }
+    }
+  </script>
+  <style>
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+    body {
+      font-size: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .drag-over {
+      border-color: #ec4899 !important;
+      background-color: rgba(236, 72, 153, 0.08) !important;
+    }
+    .dragging {
+      opacity: 0.45;
+    }
+    .sec-body.collapsed {
+      display: none !important;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-24">
+
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="text-xl shrink-0">👑</span>
+      <div class="min-w-0">
+        <h1 class="font-bold text-lg leading-tight text-white truncate">迪家评论库</h1>
+        <p id="syncStatusText" class="text-xs text-slate-400 truncate">本地就绪 · 自动记录已开启</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="openModal('syncModal')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 flex items-center gap-1.5 active:scale-95 transition">
+        <span>☁️</span>
+        <span class="hidden sm:inline">云同步</span>
+      </button>
+      <button onclick="openSaveVersionModal()" class="px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-sm font-bold shadow-lg shadow-pink-600/20 active:scale-95 transition">
+        💾 备注快照
+      </button>
+    </div>
+  </header>
+
+  <!-- 撤销操作浮动条 -->
+  <div id="undoToast" class="hidden fixed bottom-20 left-4 right-4 z-50 max-w-md mx-auto bg-slate-800 border border-pink-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between">
+    <span id="undoMessage" class="text-sm">已执行操作</span>
+    <button onclick="triggerUndo()" class="px-3 py-1.5 bg-pink-600 rounded-lg text-sm font-bold ml-3 active:scale-95">撤销</button>
+  </div>
+
+  <!-- Tab 1: 短语库管理 -->
+  <main id="tab-manage" class="flex-1 max-w-4xl w-full mx-auto px-4 pt-4 space-y-4">
+    <!-- 板块：统计概览（可收起） -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-300">📊 库统计概览</span>
+        <button type="button" onclick="toggleSection('sec-stats', this)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+      </div>
+      <div id="sec-stats" class="sec-body grid grid-cols-3 gap-2.5">
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+          <div id="statCategories" class="text-xl font-bold text-pink-400">0 / 0</div>
+          <div class="text-xs text-slate-400 mt-0.5">大栏 / 小栏</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+          <div id="statTotalPhrases" class="text-xl font-bold text-emerald-400">0</div>
+          <div class="text-xs text-slate-400 mt-0.5">有效短语数</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+          <div id="statPraised" class="text-xl font-bold text-amber-400">0</div>
+          <div class="text-xs text-slate-400 mt-0.5">⭐ 被表扬过</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 板块：搜索与栏目筛选（可收起） -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-300">🔎 搜索与大/小栏目筛选</span>
+        <button type="button" onclick="toggleSection('sec-filter', this)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+      </div>
+      <div id="sec-filter" class="sec-body space-y-3">
+        <div class="flex gap-2">
+          <input id="searchInput" type="text" oninput="renderPhrases()" placeholder="搜索短语关键词..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-pink-500" />
+          <select id="filterTag" onchange="renderPhrases()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-pink-500">
+            <option value="all">全部状态</option>
+            <option value="praised">⭐ 被表扬</option>
+            <option value="normal">普通</option>
+            <option value="archived">📦 已归档</option>
+            <option value="over50">⚠️ 超50字</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 flex-1" id="majorCategoryTabs"></div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openAddMajorModal()" class="px-2.5 py-1.5 rounded-lg bg-pink-600/20 hover:bg-pink-600/30 text-pink-300 border border-pink-500/40 text-xs font-bold active:scale-95">
+              + 大栏目
+            </button>
+            <button id="btnDeleteMajor" onclick="deleteSelectedMajor()" class="hidden px-2.5 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900/70 text-red-300 border border-red-800/50 text-xs font-bold active:scale-95">
+              删大栏
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5">
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 flex-1" id="minorCategoryTabs"></div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openAddMinorModal()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-600/40 text-xs font-bold active:scale-95">
+              + 小栏目
+            </button>
+            <button id="btnDeleteMinor" onclick="deleteSelectedMinor()" class="hidden px-2.5 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900/70 text-red-300 border border-red-800/50 text-xs font-bold active:scale-95">
+              删小栏
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 板块：当前栏目操作头（可收起） -->
+    <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl px-4 py-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 id="currentCategoryTitle" class="font-bold text-base text-white">全部短语</h2>
+          <span id="currentCategoryBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0条</span>
+        </div>
+        <button type="button" onclick="toggleSection('sec-cat-ops', this)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+      </div>
+      <div id="sec-cat-ops" class="sec-body flex flex-wrap items-center justify-between gap-2">
+        <p id="scriptAliasHint" class="text-xs text-slate-400">点击短语框可直接原地编辑 · 拖拉左侧 ⠿ 把手调整位置</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openBatchAddModal()" class="px-3 py-2 rounded-xl bg-emerald-600/20 text-emerald-300 border border-emerald-600/40 text-sm font-medium active:scale-95">
+            ➕ 批量添加
+          </button>
+          <button onclick="toggleBatchSelectMode()" id="batchSelectBtn" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-sm font-medium active:scale-95">
+            ☑️ 批量删
+          </button>
+          <button onclick="clearCurrentMinorPhrases()" id="clearMinorPhrasesBtn" class="hidden px-3 py-2 rounded-xl bg-red-950/70 text-red-300 border border-red-800/50 text-sm font-medium active:scale-95">
+            🗑️ 清空本小栏短语
+          </button>
+          <button onclick="deduplicateCurrent()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-sm font-medium active:scale-95">
+            🧹 去重
+          </button>
+          <button onclick="jumpToGenerateForCurrent()" class="px-3 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-sm font-bold shadow-md shadow-pink-600/20 active:scale-95">
+            ✨ 换新生成
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 批量勾选操作栏 -->
+    <div id="batchActionBar" class="hidden bg-pink-950/30 border border-pink-500/40 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 text-sm">
+        <button onclick="selectAllVisiblePhrases()" class="text-pink-300 font-bold underline">全选当前</button>
+        <span class="text-slate-300">已选 <strong id="selectedCountText" class="text-white">0</strong> 条</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="batchDeleteSelected()" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold active:scale-95">
+          确认批量删除
+        </button>
+        <button onclick="toggleBatchSelectMode(false)" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-sm">
+          取消
+        </button>
+      </div>
+    </div>
+
+    <!-- 短语列表 -->
+    <div id="phraseListContainer" class="space-y-2.5"></div>
+  </main>
+
+  <!-- Tab 2: 素材与生成 -->
+  <main id="tab-generate" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 pt-4 space-y-4">
+    <!-- 板块：今日素材（可收起） -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-lg">📝 今日素材档案</h2>
+          <p class="text-xs text-slate-400">按日期留档，换设备或切换日期均可随时调用</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleSection('sec-gen-mat', this)" class="text-xs px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+          <input id="materialDateInput" type="date" onchange="loadMaterialByDate()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-white text-sm" />
+          <button onclick="saveCurrentMaterial()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold active:scale-95">
+            💾 保存当日素材
+          </button>
+        </div>
+      </div>
+
+      <div id="sec-gen-mat" class="sec-body space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">当天直播主题 / 活动节点</label>
+            <input id="matTheme" type="text" placeholder="如：年度地区赛报名 / 晚间PK冲刺 / 日常连麦" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">PK 对手 / 局势关键词</label>
+            <input id="matOpponent" type="text" placeholder="如：对面偷塔 / 咬得很紧 / 守住最后防线" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">迪迪今日状态 / 风格侧重</label>
+            <input id="matStyle" type="text" placeholder="如：侠气直爽+温柔护短 / 嗓子哑但拼命 / 开心稳住" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">被点名的梗 / 刚出现的流行词</label>
+            <input id="matMemes" type="text" placeholder="如：气血回来了 / 迪门没怂过 / 快乐第一" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+          </div>
+        </div>
+
+        <div id="savedMaterialDates" class="flex items-center gap-1.5 overflow-x-auto pt-1 text-xs text-slate-400"></div>
+      </div>
+    </section>
+
+    <!-- 板块：生成配置 + AI 接口设置（可收起） -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-bold text-lg">✨ 评论短语生成（迪迪人设引擎）</h2>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleSection('sec-gen-cfg', this)" class="text-xs px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+          <button onclick="openModal('aiApiModal')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-pink-300 border border-slate-700">
+            🔑 API 接口设置
+          </button>
+        </div>
+      </div>
+
+      <div id="sec-gen-cfg" class="sec-body space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">目标大栏目</label>
+            <select id="genMajorSelect" onchange="onGenMajorChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">目标小栏目</label>
+            <select id="genMinorSelect" onchange="refreshPraisedSamples()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">生成条数（1~20）</label>
+            <input id="genCountInput" type="number" min="1" max="20" value="8" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>勾选作为风格参考的「⭐ 被表扬短语」：</span>
+            <span id="praisedSampleCount" class="text-amber-300">已选 0 条</span>
+          </div>
+          <div id="praisedSamplesBox" class="max-h-36 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5 text-sm"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="buildAndCopyPrompt()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700 active:scale-95 transition">
+            📋 生成并复制 AI 提示词
+          </button>
+          <button onclick="generateViaApi()" id="btnDirectGenerate" class="py-3 px-4 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold shadow-lg shadow-pink-600/20 active:scale-95 transition">
+            🚀 调用 API 直接生成到待审核区
+          </button>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>提示词 / 外部 AI 返回结果粘贴区：</span>
+            <button onclick="parsePastedToReview()" class="text-emerald-400 font-bold underline">把下方文本送入待审核区 →</button>
+          </div>
+          <textarea id="promptOrAiRawBox" rows="5" placeholder="点击「生成并复制 AI 提示词」后会显示在这里；你也可以把外部 AI 生成的短语（每行一条）粘贴到这里，点右侧「送入待审核区」。" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-300 text-sm"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 板块：待审核区（可收起） -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-lg">🧐 待审核区（<span id="reviewCountBadge">0</span> 条）</h2>
+          <p class="text-xs text-slate-400">自动检查超50字、违禁词与现有库相似度；勾选后入库</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleSection('sec-gen-rev', this)" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+          <button onclick="toggleAllReview(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-200">全选</button>
+          <button onclick="toggleAllReview(false)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-400">全不选</button>
+          <button onclick="approveSelectedToDb()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold active:scale-95">
+            ✅ 确认勾选入库
+          </button>
+        </div>
+      </div>
+
+      <div id="sec-gen-rev" class="sec-body">
+        <div id="reviewListContainer" class="space-y-2.5">
+          <div class="text-center py-8 text-slate-500 text-sm bg-slate-950/60 rounded-xl border border-slate-800/70">
+            暂无待审核短语。点击上方「调用 API 直接生成」或粘贴 AI 结果送入待审核区。
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tab 3: 导入与导出 -->
+  <main id="tab-io" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 pt-4 space-y-4">
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-lg">📤 导出短语库（适配脚本格式）</h2>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">UTF-8 标准格式</span>
+          <button type="button" onclick="toggleSection('sec-io-exp', this)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+        </div>
+      </div>
+
+      <div id="sec-io-exp" class="sec-body space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm text-slate-400 mb-1">导出范围</label>
+            <select id="exportScope" onchange="updateExportPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+              <option value="all">全部大栏目与小栏目</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm text-slate-400 mb-1">导出格式</label>
+            <select id="exportFormat" onchange="updateExportPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+              <option value="txt">脚本专用 .txt（@大栏目 / #小栏目）</option>
+              <option value="json">完整备份 .json（含素材与标签）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="excludeArchived" checked onchange="updateExportPreview()" class="w-5 h-5 accent-pink-600 rounded" />
+          <label for="excludeArchived" class="text-sm text-slate-300">导出 txt 时自动排除「已归档/已过期」短语</label>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-xs text-slate-400">预览内容（共 <span id="exportCharCount">0</span> 字符）</span>
+            <span class="text-xs text-pink-400">iPad 推荐直接点「一键复制」</span>
+          </div>
+          <textarea id="exportPreview" readonly rows="8" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-300 font-mono text-sm leading-relaxed"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="copyExportText()" class="py-3 px-4 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-base shadow-lg shadow-pink-600/20 active:scale-95 transition">
+            📋 一键复制文本
+          </button>
+          <button onclick="downloadExportFile()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base border border-slate-700 active:scale-95 transition">
+            ⬇️ 下载文件
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-lg">📥 导入短语库（支持 .txt 与 .json）</h2>
+        <button type="button" onclick="toggleSection('sec-io-imp', this)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">收起 ▴</button>
+      </div>
+      <div id="sec-io-imp" class="sec-body space-y-4">
+        <div class="flex flex-wrap gap-3 items-center">
+          <label class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium cursor-pointer active:scale-95">
+            📂 选择本地文件 (.txt / .json)
+            <input type="file" id="importFileInput" accept=".txt,.json" onchange="handleFileUpload(event)" class="hidden" />
+          </label>
+          <span class="text-xs text-slate-400">或直接在下方粘贴文本内容：</span>
+        </div>
+
+        <textarea id="importTextArea" rows="6" placeholder="粘贴符合 @大栏目 / #小栏目 格式的 txt 内容，或 json 备份内容..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-white placeholder-slate-500"></textarea>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm text-slate-400 mb-1">导入方式</label>
+            <select id="importMode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+              <option value="merge">合并导入（自动去重，仅新增）</option>
+              <option value="overwrite">覆盖导入（清空目标后写入）</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm text-slate-400 mb-1">导入目标位置</label>
+            <select id="importTarget" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+              <option value="auto">按文件内的 @大栏目 / #小栏目 自动归类</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="executeImport()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg shadow-emerald-600/20 active:scale-95 transition">
+          🚀 执行导入并统计新增
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tab 4: 历史版本与自动同步 -->
+  <main id="tab-versions" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 pt-4 space-y-4">
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg">🕒 版本历史（自动记录 + 备注快照）</h2>
+          <p class="text-xs text-slate-400 mt-0.5">每次增删改、拖拽、导入都会自动生成历史记录；支持对比增删与一键回滚</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleSection('sec-ver-cfg', this)" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">收起 ▴</button>
+          <button onclick="openSaveVersionModal()" class="px-4 py-2.5 rounded-xl bg-pink-600 text-white font-bold text-sm active:scale-95">
+            + 添加备注快照
+          </button>
+        </div>
+      </div>
+      <div id="sec-ver-cfg" class="sec-body flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-sm">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="autoRecordToggle" checked onchange="toggleAutoRecord()" class="w-5 h-5 accent-pink-600 rounded" />
+          <span class="text-slate-200">每次修改自动记入版本历史</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="autoCloudSyncToggle" checked onchange="toggleAutoCloudSync()" class="w-5 h-5 accent-pink-600 rounded" />
+          <span class="text-slate-200">修改后自动同步到 GitHub Gist</span>
+        </label>
+      </div>
+    </section>
+
+    <div id="versionListContainer" class="space-y-3"></div>
+  </main>
+
+  <!-- 底部导航 Tab 栏 -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-1 py-1.5">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1">
+      <button onclick="switchTab('manage')" id="nav-manage" class="py-2 rounded-xl flex flex-col items-center justify-center text-pink-400 bg-pink-500/10 font-bold">
+        <span class="text-base">📚</span>
+        <span class="text-[11px] mt-0.5">短语管理</span>
+      </button>
+      <button onclick="switchTab('generate')" id="nav-generate" class="py-2 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:text-slate-200">
+        <span class="text-base">✨</span>
+        <span class="text-[11px] mt-0.5">素材生成</span>
+      </button>
+      <button onclick="switchTab('io')" id="nav-io" class="py-2 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:text-slate-200">
+        <span class="text-base">⇄</span>
+        <span class="text-[11px] mt-0.5">导入导出</span>
+      </button>
+      <button onclick="switchTab('versions')" id="nav-versions" class="py-2 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:text-slate-200">
+        <span class="text-base">🕰️</span>
+        <span class="text-[11px] mt-0.5">版本历史</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 弹窗：添加大栏目 -->
+  <div id="addMajorModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">➕ 添加大栏目</h3>
+        <button onclick="closeModal('addMajorModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">新大栏目名称（允许暂时没有小栏目和短语）</label>
+        <input id="newMajorNameInput" type="text" placeholder="例如：PK场控 / 互动福利 / 赛后复盘" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('addMajorModal')" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold">取消</button>
+        <button onclick="confirmAddMajor()" class="flex-1 py-3 rounded-xl bg-pink-600 text-white font-bold">确认创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：添加小栏目 -->
+  <div id="addMinorModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">➕ 添加小栏目</h3>
+        <button onclick="closeModal('addMinorModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">所属大栏目（可填已有或新建）</label>
+        <input id="newMinorMajorInput" list="majorDatalist" type="text" placeholder="例如：氛围1 / 拉票1 / 感谢1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">新小栏目名称（允许暂时没有短语）</label>
+        <input id="newMinorNameInput" type="text" placeholder="例如：卡点翻盘 / 晚安陪伴" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('addMinorModal')" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold">取消</button>
+        <button onclick="confirmAddMinor()" class="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-bold">确认创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：批量添加短语 -->
+  <div id="batchAddModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">➕ 批量添加短语 / 栏目</h3>
+        <button onclick="closeModal('batchAddModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">大栏目名称</label>
+          <input id="addMajorInput" list="majorDatalist" type="text" placeholder="如：氛围1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+          <datalist id="majorDatalist"></datalist>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">小栏目名称</label>
+          <input id="addMinorInput" list="minorDatalist" type="text" placeholder="如：开播问候" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+          <datalist id="minorDatalist"></datalist>
+        </div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-slate-400 mb-1">
+          <span>每行一条短语（自动去重）</span>
+          <span>建议 ≤ 50字</span>
+        </div>
+        <textarea id="batchAddTextarea" rows="7" placeholder="这局节奏太绝了，看得气血都上来了&#10;迪迪稳住，我们都在，慢慢来不着急" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-white"></textarea>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('batchAddModal')" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold">取消</button>
+        <button onclick="confirmBatchAdd()" class="flex-1 py-3 rounded-xl bg-pink-600 text-white font-bold">确认入库</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：AI 接口设置 -->
+  <div id="aiApiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">🔑 AI 接口配置（本机安全保存）</h3>
+        <button onclick="closeModal('aiApiModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        密钥与接口地址仅保存在当前浏览器的 <code class="text-pink-400">localStorage</code> 中，不会写入代码。支持 OpenAI 兼容格式（如 DeepSeek、SiliconFlow、OpenRouter 或自建代理）。
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">接口 Base URL（OpenAI 兼容）</label>
+          <input id="aiBaseUrlInput" type="text" placeholder="https://api.deepseek.com/v1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">模型名称 Model</label>
+          <input id="aiModelInput" type="text" placeholder="deepseek-chat" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">API Key</label>
+          <input id="aiKeyInput" type="password" placeholder="sk-xxxxxxxxxxxxxxxxxxxx" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+        </div>
+      </div>
+      <div class="flex gap-3 pt-1">
+        <button onclick="closeModal('aiApiModal')" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold">取消</button>
+        <button onclick="saveAiApiConfig()" class="flex-1 py-3 rounded-xl bg-pink-600 text-white font-bold">保存接口配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：保存备注版本 -->
+  <div id="saveVersionModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">💾 保存备注快照</h3>
+        <button onclick="closeModal('saveVersionModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <div>
+        <label class="block text-sm text-slate-400 mb-1.5">快照备注</label>
+        <input id="versionNoteInput" type="text" placeholder="例如：晚场PK前更新拉票1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-3 text-white" />
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('saveVersionModal')" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 font-bold">取消</button>
+        <button onclick="confirmSaveVersion()" class="flex-1 py-3 rounded-xl bg-pink-600 text-white font-bold">保存快照</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：版本对比 -->
+  <div id="diffModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center">
+        <h3 id="diffModalTitle" class="font-bold text-lg">🔍 版本差异对比</h3>
+        <button onclick="closeModal('diffModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <div id="diffContent" class="flex-1 overflow-y-auto space-y-3 text-sm"></div>
+      <button onclick="closeModal('diffModal')" class="w-full py-3 rounded-xl bg-slate-800 text-white font-bold">关闭</button>
+    </div>
+  </div>
+
+  <!-- 弹窗：GitHub Gist 多设备同步 -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">☁️ GitHub Gist 多设备同步</h3>
+        <button onclick="closeModal('syncModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        填入 GitHub Personal Access Token（勾选 <code class="text-pink-400">gist</code>）和 Gist ID。开启「修改后自动同步」后，修改会自动同步到云端，不会写入任何密钥到代码中。
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">GitHub Token (ghp_...)</label>
+          <input id="ghTokenInput" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Gist ID（首次留空自动创建）</label>
+          <input id="ghGistIdInput" type="text" placeholder="留空自动新建，或填入另一台设备的 Gist ID" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button onclick="pullFromGithub()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700 active:scale-95">
+          ⬇️ 从云端拉取覆盖
+        </button>
+        <button onclick="pushToGithub(false, false)" class="py-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold active:scale-95">
+          ⬆️ 保存配置并推送
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'didi_phrase_db_v3';
+    const VERSIONS_KEY = 'didi_phrase_versions_v3';
+    const GH_CONFIG_KEY = 'didi_gh_sync_config_v3';
+    const AI_CONFIG_KEY = 'didi_ai_api_config_v1';
+    const PREFS_KEY = 'didi_prefs_v3';
+
+    const defaultData = {
+      updatedAt: new Date().toISOString(),
+      emptyMajors: [],
+      emptyMinors: [],
+      materialsByDate: {},
+      items: [
+        { id: '1', major: '氛围1', minor: '开播与日常', text: '这局节奏太绝了，看得气血都上来了', tag: 'praised', lastUsed: '2026-12-09' },
+        { id: '2', major: '氛围1', minor: '开播与日常', text: '先照顾好自己，开心看直播最重要', tag: 'normal', lastUsed: '' },
+        { id: '3', major: '关注', minor: '无属性', text: '谢谢哥姐的豪气出手，姐妹们一起把关注点一点呀', tag: 'normal', lastUsed: '' },
+        { id: '4', major: '拉票1', minor: 'PK鼓劲', text: '迪迪稳住，我们都在，慢慢来不着急', tag: 'praised', lastUsed: '2026-12-08' },
+        { id: '5', major: '打榜', minor: '反超庆祝', text: '反超啦！这股不服输的劲儿真的太圈粉了', tag: 'normal', lastUsed: '' },
+        { id: '6', major: '感谢1', minor: '无属性', text: '你已经很棒了，能占榜就是最大的支持，谢谢支持迪迪', tag: 'praised', lastUsed: '2026-12-09' }
+      ]
     };
-    send(payload, d.name + ' 更新目标与速度设置', d.id);
-  };
 
-  // 控速范围
-  $('sType').value = s.type;
-  $('sType').onchange = () => { s.type = $('sType').value; renderScope(d); syncTargetForm(); };
-  renderScope(d);
-}
+    const rawDb = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+    let db = {
+      updatedAt: rawDb.updatedAt || new Date().toISOString(),
+      emptyMajors: Array.isArray(rawDb.emptyMajors) ? rawDb.emptyMajors : [],
+      emptyMinors: Array.isArray(rawDb.emptyMinors) ? rawDb.emptyMinors : [],
+      materialsByDate: (rawDb.materialsByDate && typeof rawDb.materialsByDate === 'object') ? rawDb.materialsByDate : {},
+      items: Array.isArray(rawDb.items) ? rawDb.items : []
+    };
 
-/* ---------- 统计与测算看板（图3底部样式） ---------- */
-function parseHM(str) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec((str || '').trim());
-  return m ? (+m[1]) * 60 + (+m[2]) : null;
-}
-function dailyMinutes(f) {
-  let sum = 0;
-  [[f.amS, f.amE], [f.pmS, f.pmE]].forEach(([a, b]) => {
-    const x = parseHM(a), y = parseHM(b);
-    if (x == null || y == null) return;
-    let end = y;
-    if (end <= x) end += 1440;
-    sum += (end - x);
-  });
-  return sum || 360;
-}
-function calcBoardHtml(d, f, s) {
-  const now = new Date();
-  const y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const remDays = Math.max(1, daysInMonth - day + 1);
-  const st = d.stats || {};
-  const todaySent = Number(st.todaySent ?? 0);
-  const monthBeforeToday = Number(st.monthBeforeToday ?? 0);
-  const scriptMonthTotal = monthBeforeToday + todaySent;
-  const totalMonthSent = scriptMonthTotal + (Number(f.extraSent) || 0);
-  const remMonth = Math.max(0, (Number(f.monthTarget) || 0) - totalMonthSent);
-  const beforePlusExtra = Math.max(0, (Number(f.monthTarget) || 0) - (monthBeforeToday + (Number(f.extraSent) || 0)));
-  const todayQuota = Math.max(0, Math.ceil(beforePlusExtra / remDays));
-  const todayRem = Math.max(0, todayQuota - todaySent);
-  const dayMin = dailyMinutes(f);
-  const needRate = dayMin > 0 ? (todayRem / dayMin).toFixed(2) : '0.00';
+    let versions = JSON.parse(localStorage.getItem(VERSIONS_KEY)) || [];
+    let prefs = Object.assign({ autoRecord: true, autoCloudSync: true }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
+    let aiConfig = Object.assign({ baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', apiKey: '' }, JSON.parse(localStorage.getItem(AI_CONFIG_KEY) || '{}'));
 
-  const scopeDesc = s.type === 'cats'
-    ? '自选 ' + s.cats.length + ' 个栏目轮流发'
-    : (s.type === 'group' ? '大栏目「' + (s.group || '未分组') + '」' : (s.type === 'preset' ? '栏目方案「' + (s.pn || '') + '」' : '当前栏目'));
+    let selectedMajor = 'ALL';
+    let selectedMinor = 'ALL';
+    let editingPhraseId = null;
+    let batchSelectMode = false;
+    let selectedPhraseIds = new Set();
+    let draggedPhraseId = null;
 
-  return '<div>月目标 ' + esc(f.monthTarget) + ' · 本月已发 ' + esc(totalMonthSent) + ' · 还差 ' + esc(remMonth) + '</div>' +
-    '<div>控速范围：' + esc(scopeDesc) + '</div>' +
-    '<div>手动速度：每分钟 ' + esc(f.manualMin) + '~' + esc(f.manualMax) + ' 条，每 ' + esc(f.everyMin) + '~' + esc(f.everyMax) + ' 分钟换一次</div>' +
-    '<div>今日份额 ' + esc(todayQuota) + ' 条 = （月目标 - 今天之前已发 ' + esc(monthBeforeToday + (Number(f.extraSent) || 0)) + '）÷ 本月还有 ' + esc(remDays) + ' 个直播日（含今天）</div>' +
-    '<div>份额当天固定不变，明天用最新累计重新算；没完成的会自动摊给剩下的天数</div>' +
-    '<div>今日：已发 ' + esc(todaySent) + ' · 还差 ' + esc(todayRem) + ' · 今日直播约 ' + esc(dayMin) + ' 分钟</div>' +
-    '<div>系统算出的需要速度：每分钟 ' + esc(needRate) + ' 条，仅供参考（' + (f.manualOn && f.autoPace ? '当前按手动速度发' : (f.autoPace ? '当前按自动控速发' : '当前未开启自动控速')) + '）</div>';
-}
+    let selectedSampleIds = new Set();
+    let reviewCandidates = [];
 
-/* ---------- 控速范围选择区（全部小栏目带短语数量完整展开 + 多选） ---------- */
-function renderScope(d) {
-  const s = sel[d.id], body = $('scBody'), gs = d.groups || [];
-  if (!body) return;
-  if (s.type === 'cur') {
-    body.innerHTML = '<div class="sm">跟随设备当前选中的小栏目发送。</div>';
-    return;
-  }
-  if (s.type === 'preset') {
-    body.innerHTML = '<div class="grid2"><select id="sg"></select><select id="sp"></select></div>';
-    fillPair($('sg'), $('sp'), presetMap(d), s.pg, s.pn);
-    const keep = () => { s.pg = $('sg').value; s.pn = $('sp').value; };
-    $('sg').addEventListener('change', keep);
-    $('sp').addEventListener('change', keep);
-    keep();
-    return;
-  }
-  if (!gs.length) {
-    body.innerHTML = '<div class="sm">这台设备还没有栏目数据，请先在设备上刷新或汇报一次。</div>';
-    return;
-  }
-  if (s.type === 'group') {
-    if (!gs.some((x) => x.g === s.group)) s.group = gs[0].g;
-    body.innerHTML = '<div class="sm">选一个大栏目：</div><div class="chips" style="flex-wrap:wrap">' +
-      gs.map((x) => '<button type="button" class="chip' + (x.g === s.group ? ' on' : '') + '" data-g="' + esc(x.g) + '">' + esc(x.g || '未分组') + '（' + (x.cats || []).length + '）</button>').join('') + '</div>';
-    Array.from(body.querySelectorAll('.chip')).forEach((b) => { b.onclick = () => { s.group = b.getAttribute('data-g'); renderScope(d); }; });
-    return;
-  }
+    let undoStack = null;
+    let undoTimer = null;
+    let autoSyncTimer = null;
 
-  const allFlat = collectCats(d);
-  const allCatNames = allFlat.map((x) => x.name);
-  const labelMap = {};
-  allFlat.forEach((x) => { labelMap[x.name] = x.label; });
-  s.cats = s.cats.filter((n) => allCatNames.indexOf(n) >= 0);
+    function toggleSection(bodyId, btnEl) {
+      const el = document.getElementById(bodyId);
+      if (!el) return;
+      const nowCollapsed = !el.classList.contains('collapsed');
+      el.classList.toggle('collapsed', nowCollapsed);
+      if (btnEl) {
+        btnEl.textContent = nowCollapsed ? '展开 ▾' : '收起 ▴';
+      }
+    }
 
-  body.innerHTML =
-    '<div class="all-box" id="allBox">' +
-    gs.map((x) => {
-      const gName = x.g || '未分组';
-      const items = (x.cats || []).map((item) => {
-        const p = parseCat(item);
-        const lb = labelMap[p.name] || catLabel(item);
-        const checked = s.cats.indexOf(p.name) >= 0;
-        return '<label class="cat-item' + (checked ? ' on' : '') + '"><input type="checkbox" data-n="' + esc(p.name) + '"' + (checked ? ' checked' : '') + '><span>' + esc(lb) + '</span></label>';
+    function cloneState() {
+      return {
+        emptyMajors: [...db.emptyMajors],
+        emptyMinors: [...db.emptyMinors],
+        materialsByDate: JSON.parse(JSON.stringify(db.materialsByDate)),
+        items: JSON.parse(JSON.stringify(db.items))
+      };
+    }
+
+    function commitChange(actionLabel, backupState, options = {}) {
+      const { recordHistory = true, syncCloud = true } = options;
+      db.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+      if (backupState) {
+        pushUndo(actionLabel, backupState);
+      }
+      if (recordHistory && prefs.autoRecord) {
+        appendHistorySnapshot(actionLabel, true);
+      }
+      refreshAllViews();
+      if (syncCloud && prefs.autoCloudSync) {
+        scheduleAutoCloudSync();
+      }
+    }
+
+    function appendHistorySnapshot(note, isAuto = false) {
+      const snapshot = {
+        id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+        note: isAuto ? `[自动] ${note}` : note,
+        isAuto,
+        count: db.items.length,
+        state: cloneState()
+      };
+      versions.unshift(snapshot);
+      if (versions.length > 80) versions = versions.slice(0, 80);
+      localStorage.setItem(VERSIONS_KEY, JSON.stringify(versions));
+    }
+
+    function scheduleAutoCloudSync() {
+      const cfg = getGhConfig();
+      if (!cfg.token || !cfg.gistId) return;
+      clearTimeout(autoSyncTimer);
+      setSyncStatus('⏳ 准备自动同步云端...', 'text-amber-400');
+      autoSyncTimer = setTimeout(() => {
+        pushToGithub(true, true);
+      }, 4000);
+    }
+
+    function pushUndo(message, previousState) {
+      undoStack = previousState;
+      const toast = document.getElementById('undoToast');
+      document.getElementById('undoMessage').textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        undoStack = null;
+      }, 6500);
+    }
+
+    function triggerUndo() {
+      if (!undoStack) return;
+      db.items = undoStack.items;
+      db.emptyMajors = undoStack.emptyMajors;
+      db.emptyMinors = undoStack.emptyMinors;
+      db.materialsByDate = undoStack.materialsByDate || db.materialsByDate;
+      undoStack = null;
+      document.getElementById('undoToast').classList.add('hidden');
+      commitChange('撤销上一步操作', null, { recordHistory: false, syncCloud: true });
+    }
+
+    function getCategoryTree() {
+      const tree = {};
+      db.emptyMajors.forEach(maj => {
+        if (!tree[maj]) tree[maj] = new Set();
+      });
+      db.items.forEach(item => {
+        if (!tree[item.major]) tree[item.major] = new Set();
+        tree[item.major].add(item.minor);
+      });
+      db.emptyMinors.forEach(key => {
+        const idx = key.indexOf('::');
+        if (idx > -1) {
+          const maj = key.slice(0, idx);
+          const min = key.slice(idx + 2);
+          if (!tree[maj]) tree[maj] = new Set();
+          tree[maj].add(min);
+        }
+      });
+      return tree;
+    }
+
+    function refreshAllViews() {
+      const tree = getCategoryTree();
+      const majors = Object.keys(tree);
+      let minorCount = 0;
+      majors.forEach(m => minorCount += tree[m].size);
+
+      const activeItems = db.items.filter(i => i.tag !== 'archived');
+      document.getElementById('statCategories').textContent = `${majors.length} / ${minorCount}`;
+      document.getElementById('statTotalPhrases').textContent = activeItems.length;
+      document.getElementById('statPraised').textContent = db.items.filter(i => i.tag === 'praised').length;
+
+      if (selectedMajor !== 'ALL' && !tree[selectedMajor]) selectedMajor = 'ALL';
+      if (selectedMajor === 'ALL') {
+        selectedMinor = 'ALL';
+      } else if (selectedMinor !== 'ALL' && !tree[selectedMajor].has(selectedMinor)) {
+        selectedMinor = 'ALL';
+      }
+
+      const majorContainer = document.getElementById('majorCategoryTabs');
+      const delMajorBtn = document.getElementById('btnDeleteMajor');
+      majorContainer.innerHTML = `<button onclick="selectMajor('ALL')" class="px-3.5 py-1.5 rounded-xl text-sm font-medium shrink-0 transition ${selectedMajor === 'ALL' ? 'bg-pink-600 text-white' : 'bg-slate-800 text-slate-300'}">全部大栏</button>` +
+        majors.map(m => `<button onclick="selectMajor('${escapeAttr(m)}')" class="px-3.5 py-1.5 rounded-xl text-sm font-medium shrink-0 transition ${selectedMajor === m ? 'bg-pink-600 text-white' : 'bg-slate-800 text-slate-300'}">@${escapeHtml(m)}</button>`).join('');
+      delMajorBtn.classList.toggle('hidden', selectedMajor === 'ALL');
+
+      const minorContainer = document.getElementById('minorCategoryTabs');
+      const delMinorBtn = document.getElementById('btnDeleteMinor');
+      const clearMinorBtn = document.getElementById('clearMinorPhrasesBtn');
+
+      if (selectedMajor === 'ALL') {
+        minorContainer.innerHTML = `<span class="text-xs text-slate-500 py-1">先点上方大栏目，再筛选或管理小栏目</span>`;
+        delMinorBtn.classList.add('hidden');
+        clearMinorBtn.classList.add('hidden');
+      } else {
+        const minors = Array.from(tree[selectedMajor]);
+        minorContainer.innerHTML = `<button onclick="selectMinor('ALL')" class="px-3 py-1 rounded-lg text-sm shrink-0 ${selectedMinor === 'ALL' ? 'bg-slate-700 text-white font-bold' : 'bg-slate-950 text-slate-400 border border-slate-800'}">全部小栏</button>` +
+          minors.map(min => {
+            const count = db.items.filter(i => i.major === selectedMajor && i.minor === min).length;
+            const active = selectedMinor === min;
+            return `<button onclick="selectMinor('${escapeAttr(min)}')" class="px-3 py-1 rounded-lg text-sm shrink-0 ${active ? 'bg-slate-700 text-white font-bold' : 'bg-slate-950 text-slate-400 border border-slate-800'}">#${escapeHtml(min)} <span class="text-xs opacity-70">(${count})</span></button>`;
+          }).join('');
+
+        if (selectedMinor !== 'ALL') {
+          delMinorBtn.classList.remove('hidden');
+          clearMinorBtn.classList.remove('hidden');
+        } else {
+          delMinorBtn.classList.add('hidden');
+          clearMinorBtn.classList.add('hidden');
+        }
+      }
+
+      updateSelectOptions(tree);
+      populateGeneratorSelectors(tree);
+      renderPhrases();
+      renderVersions();
+      renderReviewList();
+    }
+
+    function selectMajor(m) {
+      selectedMajor = m;
+      selectedMinor = 'ALL';
+      editingPhraseId = null;
+      refreshAllViews();
+    }
+
+    function selectMinor(min) {
+      selectedMinor = min;
+      editingPhraseId = null;
+      refreshAllViews();
+    }
+
+    function openAddMajorModal() {
+      document.getElementById('newMajorNameInput').value = '';
+      openModal('addMajorModal');
+    }
+
+    function confirmAddMajor() {
+      const major = document.getElementById('newMajorNameInput').value.trim();
+      if (!major) return alert('请填写大栏目名称！');
+
+      const tree = getCategoryTree();
+      if (!tree[major] && !db.emptyMajors.includes(major)) {
+        const backup = cloneState();
+        db.emptyMajors.push(major);
+        closeModal('addMajorModal');
+        selectedMajor = major;
+        selectedMinor = 'ALL';
+        commitChange(`新建大栏目 @${major}`, backup);
+      } else {
+        closeModal('addMajorModal');
+        selectedMajor = major;
+        selectedMinor = 'ALL';
+        refreshAllViews();
+      }
+    }
+
+    function deleteSelectedMajor() {
+      if (selectedMajor === 'ALL') return;
+      const maj = selectedMajor;
+      const count = db.items.filter(i => i.major === maj).length;
+      const msg = count > 0
+        ? `确定要删除大栏目「@${maj}」及其下属全部小栏目与 ${count} 条短语吗？（支持撤销）`
+        : `确定要删除大栏目「@${maj}」吗？（支持撤销）`;
+      if (!confirm(msg)) return;
+
+      const backup = cloneState();
+      db.items = db.items.filter(i => i.major !== maj);
+      db.emptyMajors = db.emptyMajors.filter(m => m !== maj);
+      db.emptyMinors = db.emptyMinors.filter(k => !k.startsWith(maj + '::'));
+      selectedMajor = 'ALL';
+      selectedMinor = 'ALL';
+      commitChange(`删除大栏目 @${maj}`, backup);
+    }
+
+    function openAddMinorModal() {
+      const tree = getCategoryTree();
+      document.getElementById('majorDatalist').innerHTML = Object.keys(tree).map(m => `<option value="${escapeAttr(m)}">`).join('');
+      document.getElementById('newMinorMajorInput').value = selectedMajor !== 'ALL' ? selectedMajor : '';
+      document.getElementById('newMinorNameInput').value = '';
+      openModal('addMinorModal');
+    }
+
+    function confirmAddMinor() {
+      const major = document.getElementById('newMinorMajorInput').value.trim();
+      const minor = document.getElementById('newMinorNameInput').value.trim();
+      if (!major || !minor) return alert('请填写大栏目和小栏目名称！');
+
+      const key = `${major}::${minor}`;
+      const exists = db.items.some(i => i.major === major && i.minor === minor) || db.emptyMinors.includes(key);
+      const backup = cloneState();
+      db.emptyMajors = db.emptyMajors.filter(m => m !== major);
+      if (!exists) {
+        db.emptyMinors.push(key);
+      }
+      closeModal('addMinorModal');
+      selectedMajor = major;
+      selectedMinor = minor;
+      commitChange(`新建小栏目 @${major}/#${minor}`, backup);
+    }
+
+    function deleteSelectedMinor() {
+      if (selectedMajor === 'ALL' || selectedMinor === 'ALL') return;
+      const count = db.items.filter(i => i.major === selectedMajor && i.minor === selectedMinor).length;
+      const msg = count > 0
+        ? `确定要删除小栏目「@${selectedMajor} / #${selectedMinor}」及其包含的 ${count} 条短语吗？（支持撤销）`
+        : `确定要删除空小栏目「@${selectedMajor} / #${selectedMinor}」吗？（支持撤销）`;
+      if (!confirm(msg)) return;
+
+      const backup = cloneState();
+      db.items = db.items.filter(i => !(i.major === selectedMajor && i.minor === selectedMinor));
+      db.emptyMinors = db.emptyMinors.filter(k => k !== `${selectedMajor}::${selectedMinor}`);
+      const deletedName = `@${selectedMajor}/#${selectedMinor}`;
+      selectedMinor = 'ALL';
+      commitChange(`删除小栏目 ${deletedName}`, backup);
+    }
+
+    function renderPhrases() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tagFilter = document.getElementById('filterTag').value;
+
+      const minorOccurrences = {};
+      const tree = getCategoryTree();
+      Object.entries(tree).forEach(([maj, mins]) => {
+        mins.forEach(min => {
+          minorOccurrences[min] = (minorOccurrences[min] || 0) + 1;
+        });
+      });
+
+      const filtered = db.items.filter(item => {
+        if (selectedMajor !== 'ALL' && item.major !== selectedMajor) return false;
+        if (selectedMinor !== 'ALL' && item.minor !== selectedMinor) return false;
+        if (keyword && !item.text.toLowerCase().includes(keyword)) return false;
+        if (tagFilter === 'praised' && item.tag !== 'praised') return false;
+        if (tagFilter === 'normal' && item.tag !== 'normal') return false;
+        if (tagFilter === 'archived' && item.tag !== 'archived') return false;
+        if (tagFilter === 'over50' && item.text.length <= 50) return false;
+        return true;
+      });
+
+      const titleEl = document.getElementById('currentCategoryTitle');
+      const hintEl = document.getElementById('scriptAliasHint');
+      document.getElementById('currentCategoryBadge').textContent = `${filtered.length} 条`;
+
+      if (selectedMajor === 'ALL') {
+        titleEl.textContent = '全部短语';
+        hintEl.textContent = '点击短语框可直接原地编辑 · 拖拉左侧 ⠿ 把手调整位置';
+      } else if (selectedMinor === 'ALL') {
+        titleEl.textContent = `@${selectedMajor}`;
+        hintEl.textContent = `包含 ${tree[selectedMajor]?.size || 0} 个小栏目 · 点击短语框可直接原地编辑`;
+      } else {
+        titleEl.textContent = `@${selectedMajor} / #${selectedMinor}`;
+        const alias = minorOccurrences[selectedMinor] > 1 ? `${selectedMinor}·${selectedMajor}` : selectedMinor;
+        hintEl.textContent = `脚本识别名：「${alias}」· 点击短语框可直接原地编辑`;
+      }
+
+      document.getElementById('batchActionBar').classList.toggle('hidden', !batchSelectMode);
+      document.getElementById('selectedCountText').textContent = selectedPhraseIds.size;
+
+      const container = document.getElementById('phraseListContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 text-slate-400 bg-slate-900/50 rounded-2xl border border-dashed border-slate-800 space-y-3">
+            <div>当前栏目暂无短语（空栏目已保留，可随时添加或生成）</div>
+            <div class="flex justify-center gap-2">
+              <button onclick="openBatchAddModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold active:scale-95">➕ 添加短语</button>
+              <button onclick="jumpToGenerateForCurrent()" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-sm font-bold active:scale-95">✨ 换新生成</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((item, idx) => {
+        const len = item.text.length;
+        const isOver = len > 50;
+        const isEditing = editingPhraseId === item.id;
+        const isChecked = selectedPhraseIds.has(item.id);
+
+        const tagBadge = item.tag === 'praised'
+          ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-medium">⭐ 被表扬</span>`
+          : item.tag === 'archived'
+          ? `<span class="px-2 py-0.5 rounded-md bg-slate-700 text-slate-400 text-xs">📦 已归档</span>`
+          : '';
+
+        const textBlock = isEditing
+          ? `<div class="space-y-2 flex-1">
+               <textarea id="inlineEdit_${item.id}" rows="2"
+                 onkeydown="handleInlineKeydown(event, '${item.id}')"
+                 onblur="saveInlineEdit('${item.id}')"
+                 class="w-full bg-slate-950 border-2 border-pink-500 rounded-xl p-2.5 text-white leading-relaxed focus:outline-none">${escapeHtml(item.text)}</textarea>
+               <div class="flex items-center justify-between text-xs text-slate-400">
+                 <span>回车保存 / 失焦自动保存 / Esc 取消</span>
+                 <button onmousedown="event.preventDefault()" onclick="saveInlineEdit('${item.id}')" class="px-3 py-1 rounded-lg bg-pink-600 text-white font-bold">完成</button>
+               </div>
+             </div>`
+          : `<div onclick="startInlineEdit('${item.id}')" title="点击直接编辑"
+               class="flex-1 text-base text-slate-100 leading-relaxed break-all cursor-text rounded-xl px-2 py-1 -mx-2 -my-1 hover:bg-slate-800/70 transition">
+               ${escapeHtml(item.text)}
+             </div>`;
+
+        return `
+          <div id="card_${item.id}"
+            draggable="${!isEditing}"
+            ondragstart="handleDragStart(event, '${item.id}')"
+            ondragover="handleDragOver(event, '${item.id}')"
+            ondragleave="handleDragLeave(event, '${item.id}')"
+            ondrop="handleDrop(event, '${item.id}')"
+            ondragend="handleDragEnd('${item.id}')"
+            class="bg-slate-900 border ${item.tag === 'archived' ? 'border-slate-800/50 opacity-65' : 'border-slate-800'} rounded-2xl p-3.5 space-y-2.5 transition">
+            <div class="flex items-start justify-between gap-2.5">
+              ${batchSelectMode ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectPhrase('${item.id}')" class="w-5 h-5 mt-1 accent-pink-600 rounded shrink-0" />` : ''}
+              <span class="text-slate-500 cursor-grab active:cursor-grabbing select-none pt-0.5 text-lg shrink-0" title="拖拉调整位置">⠿</span>
+              ${textBlock}
+              <span class="text-xs px-2 py-0.5 rounded-md shrink-0 ${isOver ? 'bg-red-500/20 text-red-400 font-bold' : 'bg-slate-800 text-slate-400'}">${len}字</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-xs">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-pink-300">@${escapeHtml(item.major)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">#${escapeHtml(item.minor)}</span>
+                ${tagBadge}
+                ${item.lastUsed ? `<span class="text-slate-500">用过:${item.lastUsed}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="movePhraseStep('${item.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 active:scale-95" title="上移">↑</button>
+                <button onclick="movePhraseStep('${item.id}', 1)" ${idx === filtered.length - 1 ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 active:scale-95" title="下移">↓</button>
+                <button onclick="toggleTag('${item.id}', 'praised')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95" title="被表扬">⭐</button>
+                <button onclick="markUsedToday('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95" title="今日用过">🕒</button>
+                <button onclick="toggleTag('${item.id}', 'archived')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 active:scale-95">${item.tag === 'archived' ? '恢复' : '归档'}</button>
+                <button onclick="deletePhrase('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/60 text-red-300 active:scale-95">删除</button>
+              </div>
+            </div>
+          </div>
+        `;
       }).join('');
-      return '<div class="grp-sec"><div class="grp-title"><span>' + esc(gName) + '</span><span class="sm">' + (x.cats || []).length + ' 个</span></div><div class="cat-wrap">' + items + '</div></div>';
-    }).join('') +
-    '</div>' +
-    '<div class="row"><button type="button" class="s" id="cAll" style="flex:1">全选</button><button type="button" class="s" id="cClr" style="flex:1">清空</button></div>' +
-    '<div class="sm" style="margin-top:8px" id="selSummary">已选 ' + s.cats.length + ' 个：' + esc(s.cats.map((n) => labelMap[n] || n).join('、') || '（无）') + '</div>';
 
-  const syncSummary = () => {
-    const sum = $('selSummary');
-    if (sum) sum.textContent = '已选 ' + s.cats.length + ' 个：' + (s.cats.map((n) => labelMap[n] || n).join('、') || '（无）');
-    Array.from(body.querySelectorAll('input[data-n]')).forEach((x) => {
-      const n = x.getAttribute('data-n');
-      const on = s.cats.indexOf(n) >= 0;
-      x.checked = on;
-      const lbl = x.closest('.cat-item');
-      if (lbl) lbl.classList.toggle('on', on);
-    });
-    const cb = $('calcBoard');
-    if (cb && devOf(cur)) cb.innerHTML = calcBoardHtml(devOf(cur), initState(devOf(cur)), s);
+      if (editingPhraseId) {
+        const el = document.getElementById(`inlineEdit_${editingPhraseId}`);
+        if (el) {
+          el.focus();
+          el.setSelectionRange(el.value.length, el.value.length);
+        }
+      }
+    }
+
+    function startInlineEdit(id) {
+      if (batchSelectMode) return;
+      editingPhraseId = id;
+      renderPhrases();
+    }
+
+    function handleInlineKeydown(e, id) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        saveInlineEdit(id);
+      } else if (e.key === 'Escape') {
+        editingPhraseId = null;
+        renderPhrases();
+      }
+    }
+
+    function saveInlineEdit(id) {
+      if (editingPhraseId !== id) return;
+      const el = document.getElementById(`inlineEdit_${id}`);
+      editingPhraseId = null;
+      if (!el) return renderPhrases();
+
+      const nextText = el.value.trim();
+      const item = db.items.find(i => i.id === id);
+      if (!item || !nextText || nextText === item.text) {
+        return renderPhrases();
+      }
+
+      const backup = cloneState();
+      item.text = nextText;
+      commitChange(`编辑短语：${nextText.slice(0, 14)}...`, backup);
+    }
+
+    function handleDragStart(e, id) {
+      draggedPhraseId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      const card = document.getElementById(`card_${id}`);
+      if (card) card.classList.add('dragging');
+    }
+
+    function handleDragOver(e, targetId) {
+      e.preventDefault();
+      if (!draggedPhraseId || draggedPhraseId === targetId) return;
+      const card = document.getElementById(`card_${targetId}`);
+      if (card) card.classList.add('drag-over');
+    }
+
+    function handleDragLeave(e, targetId) {
+      const card = document.getElementById(`card_${targetId}`);
+      if (card) card.classList.remove('drag-over');
+    }
+
+    function handleDrop(e, targetId) {
+      e.preventDefault();
+      const card = document.getElementById(`card_${targetId}`);
+      if (card) card.classList.remove('drag-over');
+      if (!draggedPhraseId || draggedPhraseId === targetId) return;
+
+      const fromIdx = db.items.findIndex(i => i.id === draggedPhraseId);
+      const toIdx = db.items.findIndex(i => i.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const backup = cloneState();
+      const [moved] = db.items.splice(fromIdx, 1);
+      if (selectedMajor !== 'ALL' && selectedMinor !== 'ALL') {
+        moved.major = selectedMajor;
+        moved.minor = selectedMinor;
+      } else {
+        moved.major = db.items[Math.min(toIdx, db.items.length - 1)]?.major || moved.major;
+        moved.minor = db.items[Math.min(toIdx, db.items.length - 1)]?.minor || moved.minor;
+      }
+      db.items.splice(toIdx, 0, moved);
+      draggedPhraseId = null;
+      commitChange('移动短语位置', backup);
+    }
+
+    function handleDragEnd(id) {
+      draggedPhraseId = null;
+      const card = document.getElementById(`card_${id}`);
+      if (card) card.classList.remove('dragging');
+    }
+
+    function movePhraseStep(id, delta) {
+      const idx = db.items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= db.items.length) return;
+
+      const backup = cloneState();
+      const [moved] = db.items.splice(idx, 1);
+      db.items.splice(targetIdx, 0, moved);
+      commitChange(delta < 0 ? '上移短语' : '下移短语', backup);
+    }
+
+    function toggleBatchSelectMode(forceState) {
+      batchSelectMode = typeof forceState === 'boolean' ? forceState : !batchSelectMode;
+      if (!batchSelectMode) selectedPhraseIds.clear();
+      editingPhraseId = null;
+      renderPhrases();
+    }
+
+    function toggleSelectPhrase(id) {
+      if (selectedPhraseIds.has(id)) selectedPhraseIds.delete(id);
+      else selectedPhraseIds.add(id);
+      document.getElementById('selectedCountText').textContent = selectedPhraseIds.size;
+    }
+
+    function selectAllVisiblePhrases() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tagFilter = document.getElementById('filterTag').value;
+      db.items.forEach(item => {
+        if (selectedMajor !== 'ALL' && item.major !== selectedMajor) return;
+        if (selectedMinor !== 'ALL' && item.minor !== selectedMinor) return;
+        if (keyword && !item.text.toLowerCase().includes(keyword)) return;
+        if (tagFilter === 'praised' && item.tag !== 'praised') return;
+        if (tagFilter === 'normal' && item.tag !== 'normal') return;
+        if (tagFilter === 'archived' && item.tag !== 'archived') return;
+        if (tagFilter === 'over50' && item.text.length <= 50) return;
+        selectedPhraseIds.add(item.id);
+      });
+      renderPhrases();
+    }
+
+    function batchDeleteSelected() {
+      if (selectedPhraseIds.size === 0) return alert('请先勾选要删除的短语！');
+      const count = selectedPhraseIds.size;
+      if (!confirm(`确定要批量删除选中的 ${count} 条短语吗？（支持撤销）`)) return;
+
+      const backup = cloneState();
+      db.items = db.items.filter(i => !selectedPhraseIds.has(i.id));
+      selectedPhraseIds.clear();
+      batchSelectMode = false;
+      commitChange(`批量删除 ${count} 条短语`, backup);
+    }
+
+    function clearCurrentMinorPhrases() {
+      if (selectedMajor === 'ALL' || selectedMinor === 'ALL') return;
+      const targets = db.items.filter(i => i.major === selectedMajor && i.minor === selectedMinor);
+      if (targets.length === 0) return alert('当前小栏目已经没有短语了。');
+      if (!confirm(`确定要清空「@${selectedMajor} / #${selectedMinor}」下的全部 ${targets.length} 条短语吗？空小栏目会保留（支持撤销）。`)) return;
+
+      const backup = cloneState();
+      db.items = db.items.filter(i => !(i.major === selectedMajor && i.minor === selectedMinor));
+      const key = `${selectedMajor}::${selectedMinor}`;
+      if (!db.emptyMinors.includes(key)) db.emptyMinors.push(key);
+      commitChange(`清空 @${selectedMajor}/#${selectedMinor} 的 ${targets.length} 条短语`, backup);
+    }
+
+    function toggleTag(id, targetTag) {
+      const item = db.items.find(i => i.id === id);
+      if (!item) return;
+      const backup = cloneState();
+      item.tag = (item.tag === targetTag) ? 'normal' : targetTag;
+      commitChange('更新短语标记', backup);
+    }
+
+    function markUsedToday(id) {
+      const item = db.items.find(i => i.id === id);
+      if (!item) return;
+      const backup = cloneState();
+      item.lastUsed = new Date().toISOString().slice(0, 10);
+      commitChange('记录今日使用时间', backup);
+    }
+
+    function deletePhrase(id) {
+      const backup = cloneState();
+      db.items = db.items.filter(i => i.id !== id);
+      commitChange('删除 1 条短语', backup);
+    }
+
+    function deduplicateCurrent() {
+      const before = db.items.length;
+      const seen = new Set();
+      const backup = cloneState();
+      db.items = db.items.filter(item => {
+        const key = `${item.major}::${item.minor}::${item.text.trim()}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const removed = before - db.items.length;
+      if (removed > 0) {
+        commitChange(`去重清理 ${removed} 条短语`, backup);
+      } else {
+        alert('没有发现完全重复的短语。');
+      }
+    }
+
+    function openBatchAddModal() {
+      const tree = getCategoryTree();
+      document.getElementById('majorDatalist').innerHTML = Object.keys(tree).map(m => `<option value="${escapeAttr(m)}">`).join('');
+      const allMinors = new Set();
+      Object.values(tree).forEach(s => s.forEach(min => allMinors.add(min)));
+      document.getElementById('minorDatalist').innerHTML = Array.from(allMinors).map(min => `<option value="${escapeAttr(min)}">`).join('');
+
+      document.getElementById('addMajorInput').value = selectedMajor !== 'ALL' ? selectedMajor : '';
+      document.getElementById('addMinorInput').value = selectedMinor !== 'ALL' ? selectedMinor : '';
+      document.getElementById('batchAddTextarea').value = '';
+      openModal('batchAddModal');
+    }
+
+    function confirmBatchAdd() {
+      const major = document.getElementById('addMajorInput').value.trim();
+      const minor = document.getElementById('addMinorInput').value.trim();
+      const rawLines = document.getElementById('batchAddTextarea').value.split('\n').map(l => l.trim()).filter(Boolean);
+
+      if (!major || !minor) return alert('请填写大栏目和小栏目名称！');
+      if (rawLines.length === 0) return alert('请输入至少一条短语！');
+
+      const backup = cloneState();
+      db.emptyMajors = db.emptyMajors.filter(m => m !== major);
+      db.emptyMinors = db.emptyMinors.filter(k => k !== `${major}::${minor}`);
+      const existingSet = new Set(db.items.filter(i => i.major === major && i.minor === minor).map(i => i.text));
+      let addedCount = 0;
+
+      rawLines.forEach(line => {
+        if (!existingSet.has(line)) {
+          existingSet.add(line);
+          db.items.push({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            major,
+            minor,
+            text: line,
+            tag: 'normal',
+            lastUsed: ''
+          });
+          addedCount++;
+        }
+      });
+
+      closeModal('batchAddModal');
+      if (addedCount > 0) {
+        selectedMajor = major;
+        selectedMinor = minor;
+        commitChange(`新增 ${addedCount} 条短语至 @${major}/#${minor}`, backup);
+      } else {
+        alert('短语已存在，未新增重复内容。');
+      }
+    }
+
+    function initMaterialDate() {
+      const dateInput = document.getElementById('materialDateInput');
+      if (!dateInput.value) {
+        dateInput.value = new Date().toISOString().slice(0, 10);
+      }
+      loadMaterialByDate();
+    }
+
+    function loadMaterialByDate() {
+      const d = document.getElementById('materialDateInput').value || new Date().toISOString().slice(0, 10);
+      const m = db.materialsByDate[d] || { theme: '', opponent: '', style: '', memes: '' };
+      document.getElementById('matTheme').value = m.theme || '';
+      document.getElementById('matOpponent').value = m.opponent || '';
+      document.getElementById('matStyle').value = m.style || '';
+      document.getElementById('matMemes').value = m.memes || '';
+      renderSavedMaterialDates();
+    }
+
+    function saveCurrentMaterial() {
+      const d = document.getElementById('materialDateInput').value || new Date().toISOString().slice(0, 10);
+      const backup = cloneState();
+      db.materialsByDate[d] = {
+        theme: document.getElementById('matTheme').value.trim(),
+        opponent: document.getElementById('matOpponent').value.trim(),
+        style: document.getElementById('matStyle').value.trim(),
+        memes: document.getElementById('matMemes').value.trim()
+      };
+      commitChange(`保存 ${d} 今日素材`, backup);
+      alert(`✅ 已保存 ${d} 的今日素材档案`);
+    }
+
+    function renderSavedMaterialDates() {
+      const dates = Object.keys(db.materialsByDate).sort().reverse();
+      const box = document.getElementById('savedMaterialDates');
+      if (dates.length === 0) {
+        box.innerHTML = `<span>暂无历史留档日期</span>`;
+        return;
+      }
+      box.innerHTML = `<span>已留档日期：</span>` + dates.slice(0, 10).map(d =>
+        `<button onclick="selectMaterialDate('${d}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0">${d}</button>`
+      ).join('');
+    }
+
+    function selectMaterialDate(d) {
+      document.getElementById('materialDateInput').value = d;
+      loadMaterialByDate();
+    }
+
+    function jumpToGenerateForCurrent() {
+      switchTab('generate');
+      if (selectedMajor !== 'ALL') {
+        const majorSel = document.getElementById('genMajorSelect');
+        if ([...majorSel.options].some(o => o.value === selectedMajor)) {
+          majorSel.value = selectedMajor;
+          onGenMajorChange();
+          if (selectedMinor !== 'ALL') {
+            const minorSel = document.getElementById('genMinorSelect');
+            if ([...minorSel.options].some(o => o.value === selectedMinor)) {
+              minorSel.value = selectedMinor;
+              refreshPraisedSamples();
+            }
+          }
+        }
+      }
+    }
+
+    function populateGeneratorSelectors(tree) {
+      const majorSel = document.getElementById('genMajorSelect');
+      const prevMaj = majorSel.value;
+      const majors = Object.keys(tree);
+      majorSel.innerHTML = majors.map(m => `<option value="${escapeAttr(m)}">@${escapeHtml(m)}</option>`).join('');
+      if (majors.includes(prevMaj)) majorSel.value = prevMaj;
+      onGenMajorChange();
+    }
+
+    function onGenMajorChange() {
+      const tree = getCategoryTree();
+      const maj = document.getElementById('genMajorSelect').value;
+      const minorSel = document.getElementById('genMinorSelect');
+      const prevMin = minorSel.value;
+      const minors = maj && tree[maj] ? Array.from(tree[maj]) : [];
+      minorSel.innerHTML = minors.length
+        ? minors.map(min => `<option value="${escapeAttr(min)}">#${escapeHtml(min)}</option>`).join('')
+        : `<option value="默认小栏">#默认小栏</option>`;
+      if (minors.includes(prevMin)) minorSel.value = prevMin;
+      refreshPraisedSamples();
+    }
+
+    function refreshPraisedSamples() {
+      const praised = db.items.filter(i => i.tag === 'praised');
+      const box = document.getElementById('praisedSamplesBox');
+      document.getElementById('praisedSampleCount').textContent = `已选 ${selectedSampleIds.size} 条`;
+
+      if (praised.length === 0) {
+        box.innerHTML = `<div class="text-slate-500 text-xs py-2">库里暂无标星（⭐）的被表扬短语，可在短语管理页给好用的句子点 ⭐</div>`;
+        return;
+      }
+
+      box.innerHTML = praised.map(p => {
+        const checked = selectedSampleIds.has(p.id);
+        return `
+          <label class="flex items-start gap-2 p-1.5 rounded-lg hover:bg-slate-900 cursor-pointer">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSample('${p.id}')" class="w-4 h-4 mt-1 accent-pink-600 rounded shrink-0" />
+            <span class="text-slate-200 text-sm leading-snug">${escapeHtml(p.text)}</span>
+          </label>`;
+      }).join('');
+    }
+
+    function toggleSample(id) {
+      if (selectedSampleIds.has(id)) selectedSampleIds.delete(id);
+      else selectedSampleIds.add(id);
+      document.getElementById('praisedSampleCount').textContent = `已选 ${selectedSampleIds.size} 条`;
+    }
+
+    function getToneGuidance(major, minor) {
+      const combo = `${major} ${minor}`;
+      if (combo.includes('拉票')) {
+        return '拉票场景：情绪高昂、有紧迫感，突出哥姐出手的重要性、守住底气与最后防线的热血感，但不强迫施压。';
+      }
+      if (combo.includes('打榜') || combo.includes('反超') || combo.includes('赢')) {
+        return '打榜/反超/获胜场景：突出哥姐的实力、豪气与霸气，热情直爽地夸赞托举与配合。';
+      }
+      if (combo.includes('输') || combo.includes('安慰') || combo.includes('落后')) {
+        return '失利/落后安抚场景：温柔护短、减压肯定，强调哥姐的付出与“迪门没怂过、下次一起干回来、能占榜就是底气”。';
+      }
+      if (combo.includes('关注')) {
+        return '关注/无属性场景：不指定性别、不按金额区别对待，自然呼吁给消费的哥姐点关注，让人感到被维护与关照。';
+      }
+      return '日常氛围/感谢场景：侠气、真诚、拼命与笨拙的反差感，口语自然，强调开心最重要与先照顾好自己。';
+    }
+
+    function buildPromptText() {
+      const major = document.getElementById('genMajorSelect').value || '氛围1';
+      const minor = document.getElementById('genMinorSelect').value || '日常';
+      const count = Math.min(20, Math.max(1, parseInt(document.getElementById('genCountInput').value || '8', 10)));
+
+      const theme = document.getElementById('matTheme').value.trim() || '无特殊主题';
+      const opponent = document.getElementById('matOpponent').value.trim() || '无';
+      const style = document.getElementById('matStyle').value.trim() || '侠气、真诚、拼命、不服输';
+      const memes = document.getElementById('matMemes').value.trim() || '无';
+
+      const chosenSamples = db.items.filter(i => selectedSampleIds.has(i.id)).map(i => `- ${i.text}`);
+      const existingInMinor = db.items
+        .filter(i => i.major === major && i.minor === minor)
+        .slice(-25)
+        .map(i => `- ${i.text}`);
+
+      return [
+        `你是抖音娱乐/PK女主播「迪士尼在逃公主」（粉丝称迪迪/小迪/迪姐，自称迪家/姐妹/哥姐）直播间的资深老观众。`,
+        `请为【@${major} / #${minor}】生成 ${count} 条直播间评论短语。`,
+        ``,
+        `【栏目语气侧重】`,
+        getToneGuidance(major, minor),
+        ``,
+        `【今日素材】`,
+        `- 直播主题：${theme}`,
+        `- PK对手/局势：${opponent}`,
+        `- 主播状态/风格：${style}`,
+        `- 当天梗/流行词：${memes}`,
+        ``,
+        `【被表扬过的样本参考】`,
+        chosenSamples.length ? chosenSamples.join('\n') : '（未单独勾选，请按人设基调创作）',
+        ``,
+        `【严格要求】`,
+        `1. 每条必须在 10~50 字以内（绝对不超过 50 字），口语化、顺口自然，一句一个意思，句式多样，避免套话。`,
+        `2. 贴合“侠气、真诚、拼命、不服输、重情义、不施压”，可用少量自然表情，不堆砌。`,
+        `3. 严禁踩踏或对比其他主播、严禁低俗擦边、严禁私信/充值/折扣引流、严禁编造虚假事实。`,
+        `4. 不要与以下已有短语重复或高度雷同：`,
+        existingInMinor.length ? existingInMinor.join('\n') : '（暂无）',
+        ``,
+        `【输出格式】`,
+        `只输出 ${count} 条短语，每条占一行，不要加序号、前缀或解释。`
+      ].join('\n');
+    }
+
+    async function buildAndCopyPrompt() {
+      const prompt = buildPromptText();
+      const box = document.getElementById('promptOrAiRawBox');
+      box.value = prompt;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        alert('✅ 已生成提示词并复制到剪贴板！');
+      } catch (e) {
+        alert('✅ 已在下方生成提示词，可长按全选复制。');
+      }
+    }
+
+    async function generateViaApi() {
+      const cfg = getAiConfig();
+      if (!cfg.apiKey || !cfg.baseUrl || !cfg.model) {
+        openModal('aiApiModal');
+        return alert('请先配置 API Base URL、Model 与 API Key（仅存当前浏览器）。');
+      }
+
+      const btn = document.getElementById('btnDirectGenerate');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在生成...';
+
+      try {
+        const prompt = buildPromptText();
+        const endpoint = cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${cfg.apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: cfg.model,
+            temperature: 0.85,
+            messages: [
+              { role: 'system', content: '你是擅长写抖音直播间自然互动评论的文案助手，严格遵守字数与安全红线。' },
+              { role: 'user', content: prompt }
+            ]
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const content = data.choices?.[0]?.message?.content || '';
+        document.getElementById('promptOrAiRawBox').value = content;
+        addLinesToReview(content);
+      } catch (err) {
+        alert('❌ 调用 API 失败：' + err.message + '\n你仍可使用「生成并复制 AI 提示词」后手动粘贴结果。');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    function parsePastedToReview() {
+      const raw = document.getElementById('promptOrAiRawBox').value.trim();
+      if (!raw) return alert('请先在上方框里粘贴 AI 生成的短语文本！');
+      addLinesToReview(raw);
+    }
+
+    function addLinesToReview(rawText) {
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(l => l.replace(/^\s*([-*•\d]+[.)、])\s*/, '').trim())
+        .filter(l => l && !l.startsWith('【') && !l.startsWith('你是抖音'));
+
+      if (lines.length === 0) return alert('未识别到可审核的短语行。');
+
+      const existingTexts = new Set(reviewCandidates.map(r => r.text));
+      let added = 0;
+      lines.forEach(line => {
+        if (!existingTexts.has(line)) {
+          existingTexts.add(line);
+          reviewCandidates.push({
+            id: 'rev_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            text: line,
+            checked: true
+          });
+          added++;
+        }
+      });
+      renderReviewList();
+      alert(`已将 ${added} 条候选短语送入下方「待审核区」，请勾选后入库。`);
+    }
+
+    const RISK_WORDS = ['私信', '加微信', '加v', 'vx', '充值', '折扣', '代充', '返现', '刷单', '赌博', '色情', '擦边', '政治', '台独', '港独', '傻逼', '废物', '垃圾主播'];
+
+    function checkCompliance(text) {
+      const warnings = [];
+      if (text.length > 50) warnings.push(`超50字(${text.length}字)`);
+      if (text.length < 4) warnings.push('过短');
+      RISK_WORDS.forEach(w => {
+        if (text.toLowerCase().includes(w.toLowerCase())) {
+          warnings.push(`敏感/引流词「${w}」`);
+        }
+      });
+      return warnings;
+    }
+
+    function calcSimilarity(a, b) {
+      const s1 = a.replace(/[\s，。！？、～~！@#￥%……&*（）()【】「」"'：:；;,.?]+/g, '');
+      const s2 = b.replace(/[\s，。！？、～~！@#￥%……&*（）()【】「」"'：:；;,.?]+/g, '');
+      if (!s1 || !s2) return 0;
+      if (s1 === s2) return 1;
+      const set1 = new Set(s1.split(''));
+      const set2 = new Set(s2.split(''));
+      let inter = 0;
+      set1.forEach(ch => { if (set2.has(ch)) inter++; });
+      return (2 * inter) / (set1.size + set2.size);
+    }
+
+    function findMostSimilar(text) {
+      let best = { score: 0, target: '' };
+      db.items.forEach(item => {
+        const sc = calcSimilarity(text, item.text);
+        if (sc > best.score) {
+          best = { score: sc, target: item.text };
+        }
+      });
+      return best;
+    }
+
+    function renderReviewList() {
+      document.getElementById('reviewCountBadge').textContent = reviewCandidates.length;
+      const container = document.getElementById('reviewListContainer');
+      if (reviewCandidates.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-slate-500 text-sm bg-slate-950/60 rounded-xl border border-slate-800/70">暂无待审核短语。</div>`;
+        return;
+      }
+
+      container.innerHTML = reviewCandidates.map(r => {
+        const warns = checkCompliance(r.text);
+        const sim = findMostSimilar(r.text);
+        const isHighSim = sim.score >= 0.72;
+
+        return `
+          <div class="bg-slate-950 border ${warns.length ? 'border-amber-500/50' : 'border-slate-800'} rounded-2xl p-3 space-y-2">
+            <div class="flex items-start gap-2.5">
+              <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="toggleReviewCheck('${r.id}')" class="w-5 h-5 mt-1 accent-pink-600 rounded shrink-0" />
+              <input type="text" value="${escapeAttr(r.text)}" onchange="editReviewText('${r.id}', this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-white" />
+              <span class="text-xs px-2 py-1 rounded bg-slate-800 text-slate-400 shrink-0">${r.text.length}字</span>
+              <button onclick="removeReviewItem('${r.id}')" class="px-2 py-1 text-xs text-red-400 hover:text-red-300">✕</button>
+            </div>
+            ${(warns.length || isHighSim) ? `
+              <div class="flex flex-wrap gap-1.5 pl-7 text-xs">
+                ${warns.map(w => `<span class="px-2 py-0.5 rounded bg-red-950/80 text-red-300 border border-red-800/50">⚠️ ${escapeHtml(w)}</span>`).join('')}
+                ${isHighSim ? `<span class="px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/50">🔁 相似度 ${Math.round(sim.score * 100)}%（近：${escapeHtml(sim.target.slice(0, 18))}...）</span>` : ''}
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function toggleReviewCheck(id) {
+      const item = reviewCandidates.find(r => r.id === id);
+      if (item) item.checked = !item.checked;
+    }
+
+    function editReviewText(id, val) {
+      const item = reviewCandidates.find(r => r.id === id);
+      if (item) {
+        item.text = val.trim();
+        renderReviewList();
+      }
+    }
+
+    function removeReviewItem(id) {
+      reviewCandidates = reviewCandidates.filter(r => r.id !== id);
+      renderReviewList();
+    }
+
+    function toggleAllReview(state) {
+      reviewCandidates.forEach(r => r.checked = state);
+      renderReviewList();
+    }
+
+    function approveSelectedToDb() {
+      const major = document.getElementById('genMajorSelect').value || '氛围1';
+      const minor = document.getElementById('genMinorSelect').value || '日常';
+      const selected = reviewCandidates.filter(r => r.checked && r.text.trim());
+      if (selected.length === 0) return alert('请先勾选至少一条待审核短语！');
+
+      const backup = cloneState();
+      db.emptyMajors = db.emptyMajors.filter(m => m !== major);
+      db.emptyMinors = db.emptyMinors.filter(k => k !== `${major}::${minor}`);
+      const existingSet = new Set(db.items.filter(i => i.major === major && i.minor === minor).map(i => i.text));
+
+      let added = 0;
+      selected.forEach(s => {
+        if (!existingSet.has(s.text)) {
+          existingSet.add(s.text);
+          db.items.push({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            major,
+            minor,
+            text: s.text,
+            tag: 'normal',
+            lastUsed: ''
+          });
+          added++;
+        }
+      });
+
+      reviewCandidates = reviewCandidates.filter(r => !r.checked);
+      selectedMajor = major;
+      selectedMinor = minor;
+      commitChange(`审核入库 ${added} 条至 @${major}/#${minor}`, backup);
+      alert(`✅ 已成功入库 ${added} 条短语到 @${major} / #${minor}！`);
+    }
+
+    function getAiConfig() {
+      return JSON.parse(localStorage.getItem(AI_CONFIG_KEY)) || aiConfig;
+    }
+
+    function saveAiApiConfig() {
+      aiConfig = {
+        baseUrl: document.getElementById('aiBaseUrlInput').value.trim() || 'https://api.deepseek.com/v1',
+        model: document.getElementById('aiModelInput').value.trim() || 'deepseek-chat',
+        apiKey: document.getElementById('aiKeyInput').value.trim()
+      };
+      localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(aiConfig));
+      closeModal('aiApiModal');
+      alert('✅ AI 接口配置已保存在当前浏览器。');
+    }
+
+    function updateSelectOptions(tree) {
+      const exportSel = document.getElementById('exportScope');
+      const importSel = document.getElementById('importTarget');
+      const prevExport = exportSel.value;
+
+      let optionsHtml = `<option value="all">全部大栏目与小栏目</option>`;
+      let importOptionsHtml = `<option value="auto">按文件内的 @大栏目 / #小栏目 自动归类</option>`;
+
+      Object.entries(tree).forEach(([maj, mins]) => {
+        optionsHtml += `<option value="major::${escapeAttr(maj)}">仅大栏目：@${escapeHtml(maj)}</option>`;
+        importOptionsHtml += `<option value="major::${escapeAttr(maj)}">整份放入大栏目：@${escapeHtml(maj)}</option>`;
+        mins.forEach(min => {
+          optionsHtml += `<option value="minor::${escapeAttr(maj)}::${escapeAttr(min)}"> └ 小栏目：@${escapeHtml(maj)} / #${escapeHtml(min)}</option>`;
+          importOptionsHtml += `<option value="minor::${escapeAttr(maj)}::${escapeAttr(min)}"> └ 整份放入小栏目：@${escapeHtml(maj)} / #${escapeHtml(min)}</option>`;
+        });
+      });
+
+      exportSel.innerHTML = optionsHtml;
+      if ([...exportSel.options].some(o => o.value === prevExport)) exportSel.value = prevExport;
+      importSel.innerHTML = importOptionsHtml;
+      updateExportPreview();
+    }
+
+    function generateExportString() {
+      const scope = document.getElementById('exportScope').value;
+      const format = document.getElementById('exportFormat').value;
+      const excludeArchived = document.getElementById('excludeArchived').checked;
+
+      const items = db.items.filter(item => {
+        if (excludeArchived && format === 'txt' && item.tag === 'archived') return false;
+        if (scope === 'all') return true;
+        if (scope.startsWith('major::')) return item.major === scope.split('::')[1];
+        if (scope.startsWith('minor::')) {
+          const [, maj, min] = scope.split('::');
+          return item.major === maj && item.minor === min;
+        }
+        return true;
+      });
+
+      if (format === 'json') {
+        return JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          emptyMajors: db.emptyMajors,
+          emptyMinors: db.emptyMinors,
+          materialsByDate: db.materialsByDate,
+          items
+        }, null, 2);
+      }
+
+      const grouped = {};
+      db.emptyMajors.forEach(maj => {
+        if (scope === 'all' || scope === `major::${maj}`) {
+          if (!grouped[maj]) grouped[maj] = {};
+        }
+      });
+
+      items.forEach(item => {
+        if (!grouped[item.major]) grouped[item.major] = {};
+        if (!grouped[item.major][item.minor]) grouped[item.major][item.minor] = [];
+        grouped[item.major][item.minor].push(item.text);
+      });
+
+      db.emptyMinors.forEach(key => {
+        const idx = key.indexOf('::');
+        if (idx > -1) {
+          const maj = key.slice(0, idx);
+          const min = key.slice(idx + 2);
+          if (scope !== 'all' && scope !== `major::${maj}` && scope !== `minor::${maj}::${min}`) return;
+          if (!grouped[maj]) grouped[maj] = {};
+          if (!grouped[maj][min]) grouped[maj][min] = [];
+        }
+      });
+
+      const lines = [];
+      Object.entries(grouped).forEach(([maj, minors]) => {
+        lines.push(`@${maj}`);
+        Object.entries(minors).forEach(([min, texts]) => {
+          lines.push(`#${min}`);
+          texts.forEach(t => lines.push(t));
+        });
+        lines.push('');
+      });
+      return lines.join('\n').trim();
+    }
+
+    function updateExportPreview() {
+      const text = generateExportString();
+      document.getElementById('exportPreview').value = text;
+      document.getElementById('exportCharCount').textContent = text.length;
+    }
+
+    async function copyExportText() {
+      const text = document.getElementById('exportPreview').value;
+      if (!text) return alert('当前没有可导出的内容');
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('✅ 已复制到剪贴板！');
+      } catch (e) {
+        const ta = document.getElementById('exportPreview');
+        ta.select();
+        document.execCommand('copy');
+        alert('✅ 已复制文本！');
+      }
+    }
+
+    function downloadExportFile() {
+      const text = document.getElementById('exportPreview').value;
+      const format = document.getElementById('exportFormat').value;
+      if (!text) return alert('当前没有可导出的内容');
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `迪家评论库_${dateStr}.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('importTextArea').value = e.target.result;
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function executeImport() {
+      const raw = document.getElementById('importTextArea').value.trim();
+      const mode = document.getElementById('importMode').value;
+      const target = document.getElementById('importTarget').value;
+
+      if (!raw) return alert('请先选择文件或粘贴导入内容！');
+
+      let parsedItems = [];
+      let parsedEmptyMajors = [];
+      let parsedEmptyMinors = [];
+
+      if (raw.startsWith('{') || raw.startsWith('[')) {
+        try {
+          const obj = JSON.parse(raw);
+          const arr = Array.isArray(obj) ? obj : (obj.items || []);
+          parsedItems = arr.map(i => ({
+            id: i.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+            major: i.major || '未分类',
+            minor: i.minor || '默认',
+            text: (i.text || '').trim(),
+            tag: i.tag || 'normal',
+            lastUsed: i.lastUsed || ''
+          })).filter(i => i.text);
+          if (Array.isArray(obj.emptyMajors)) parsedEmptyMajors = obj.emptyMajors;
+          if (Array.isArray(obj.emptyMinors)) parsedEmptyMinors = obj.emptyMinors;
+          if (obj.materialsByDate && typeof obj.materialsByDate === 'object') {
+            db.materialsByDate = Object.assign({}, db.materialsByDate, obj.materialsByDate);
+          }
+        } catch (e) {
+          return alert('JSON 格式解析失败，请检查内容是否完整。');
+        }
+      } else {
+        let currentMajor = '默认大栏';
+        let currentMinor = '默认小栏';
+        let currentMajorHasMinor = false;
+        let currentMinorHasPhrase = false;
+
+        if (target.startsWith('major::')) currentMajor = target.split('::')[1];
+        if (target.startsWith('minor::')) {
+          [, currentMajor, currentMinor] = target.split('::');
+        }
+
+        const flushPending = () => {
+          if (currentMajor && !currentMajorHasMinor && !currentMinorHasPhrase) {
+            parsedEmptyMajors.push(currentMajor);
+          } else if (currentMajor && currentMinor && !currentMinorHasPhrase) {
+            parsedEmptyMinors.push(`${currentMajor}::${currentMinor}`);
+          }
+        };
+
+        raw.split(/\r?\n/).forEach(line => {
+          const trimmed = line.trim();
+          if (!trimmed) return;
+          if (trimmed.startsWith('@')) {
+            flushPending();
+            if (target === 'auto') currentMajor = trimmed.slice(1).trim() || '默认大栏';
+            currentMajorHasMinor = false;
+            currentMinorHasPhrase = false;
+          } else if (trimmed.startsWith('#')) {
+            if (currentMajor && currentMinor && !currentMinorHasPhrase && currentMajorHasMinor) {
+              parsedEmptyMinors.push(`${currentMajor}::${currentMinor}`);
+            }
+            currentMajorHasMinor = true;
+            if (!target.startsWith('minor::')) currentMinor = trimmed.slice(1).trim() || '默认小栏';
+            currentMinorHasPhrase = false;
+          } else {
+            currentMajorHasMinor = true;
+            currentMinorHasPhrase = true;
+            parsedItems.push({
+              id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+              major: currentMajor,
+              minor: currentMinor,
+              text: trimmed,
+              tag: 'normal',
+              lastUsed: ''
+            });
+          }
+        });
+        flushPending();
+      }
+
+      if (parsedItems.length === 0 && parsedEmptyMajors.length === 0 && parsedEmptyMinors.length === 0) {
+        return alert('未识别到有效内容！');
+      }
+
+      if (mode === 'overwrite') {
+        if (!confirm(`确定要覆盖导入吗？目标范围内的现有内容将被替换（支持撤销）。`)) return;
+      }
+
+      const backup = cloneState();
+
+      if (mode === 'overwrite') {
+        if (target === 'all' || target === 'auto') {
+          db.items = [];
+          db.emptyMajors = [];
+          db.emptyMinors = [];
+        } else if (target.startsWith('major::')) {
+          const maj = target.split('::')[1];
+          db.items = db.items.filter(i => i.major !== maj);
+          db.emptyMajors = db.emptyMajors.filter(m => m !== maj);
+          db.emptyMinors = db.emptyMinors.filter(k => !k.startsWith(maj + '::'));
+        } else if (target.startsWith('minor::')) {
+          const [, maj, min] = target.split('::');
+          db.items = db.items.filter(i => !(i.major === maj && i.minor === min));
+          db.emptyMinors = db.emptyMinors.filter(k => k !== `${maj}::${min}`);
+        }
+      }
+
+      const existingKeys = new Set(db.items.map(i => `${i.major}::${i.minor}::${i.text}`));
+      let added = 0;
+      parsedItems.forEach(item => {
+        const key = `${item.major}::${item.minor}::${item.text}`;
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          db.items.push(item);
+          db.emptyMajors = db.emptyMajors.filter(m => m !== item.major);
+          db.emptyMinors = db.emptyMinors.filter(k => k !== `${item.major}::${item.minor}`);
+          added++;
+        }
+      });
+
+      parsedEmptyMajors.forEach(maj => {
+        const hasAny = db.items.some(i => i.major === maj) || db.emptyMinors.some(k => k.startsWith(maj + '::'));
+        if (!hasAny && !db.emptyMajors.includes(maj)) db.emptyMajors.push(maj);
+      });
+
+      parsedEmptyMinors.forEach(k => {
+        const idx = k.indexOf('::');
+        if (idx > -1) {
+          const maj = k.slice(0, idx);
+          const min = k.slice(idx + 2);
+          const hasItem = db.items.some(i => i.major === maj && i.minor === min);
+          if (!hasItem && !db.emptyMinors.includes(k)) {
+            db.emptyMinors.push(k);
+            db.emptyMajors = db.emptyMajors.filter(m => m !== maj);
+          }
+        }
+      });
+
+      commitChange(`导入短语：新增 ${added} 条`, backup);
+      alert(`✅ 导入成功！共解析 ${parsedItems.length} 条短语，去重后实际新增 ${added} 条。`);
+      switchTab('manage');
+    }
+
+    function toggleAutoRecord() {
+      prefs.autoRecord = document.getElementById('autoRecordToggle').checked;
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    }
+
+    function toggleAutoCloudSync() {
+      prefs.autoCloudSync = document.getElementById('autoCloudSyncToggle').checked;
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    }
+
+    function openSaveVersionModal() {
+      document.getElementById('versionNoteInput').value = '';
+      openModal('saveVersionModal');
+    }
+
+    async function confirmSaveVersion() {
+      const note = document.getElementById('versionNoteInput').value.trim() || '手动备注快照';
+      appendHistorySnapshot(note, false);
+      closeModal('saveVersionModal');
+      renderVersions();
+      if (getGhConfig().token) {
+        await pushToGithub(true, false);
+      } else {
+        alert(`✅ 已保存备注快照「${note}」`);
+      }
+    }
+
+    function renderVersions() {
+      const container = document.getElementById('versionListContainer');
+      if (versions.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-slate-500 bg-slate-900/40 rounded-2xl border border-slate-800">暂无历史版本记录，每次修改或点击「添加备注快照」都会自动生成。</div>`;
+        return;
+      }
+
+      container.innerHTML = versions.map((v, idx) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-white">${escapeHtml(v.note)}</span>
+                ${idx === 0 ? '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">最新</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">${v.createdAt} · 共 ${v.count} 条短语</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="compareVersion('${v.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700">对比当前</button>
+              <button onclick="restoreVersion('${v.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 text-xs font-medium border border-amber-600/40">恢复此版</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getVersionState(ver) {
+      if (ver.state) return ver.state;
+      return { emptyMajors: [], emptyMinors: [], materialsByDate: db.materialsByDate, items: ver.items || [] };
+    }
+
+    function compareVersion(versionId) {
+      const ver = versions.find(v => v.id === versionId);
+      if (!ver) return;
+      const verState = getVersionState(ver);
+
+      const oldMap = new Map(verState.items.map(i => [`${i.major}::${i.minor}::${i.text}`, i]));
+      const curMap = new Map(db.items.map(i => [`${i.major}::${i.minor}::${i.text}`, i]));
+
+      const added = [];
+      const removed = [];
+      curMap.forEach((val, key) => { if (!oldMap.has(key)) added.push(val); });
+      oldMap.forEach((val, key) => { if (!curMap.has(key)) removed.push(val); });
+
+      document.getElementById('diffModalTitle').textContent = `对比：当前 vs [${ver.note}]`;
+      const content = document.getElementById('diffContent');
+
+      if (added.length === 0 && removed.length === 0) {
+        content.innerHTML = `<div class="text-center py-8 text-slate-400">当前短语库与该版本短语内容一致（可能仅调整了顺序或栏目结构）。</div>`;
+      } else {
+        content.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/50 space-y-1.5">
+            <div class="font-bold text-emerald-400">＋ 当前相比该版本新增了 ${added.length} 条：</div>
+            ${added.length ? added.map(i => `<div class="text-slate-200">[@${escapeHtml(i.major)}/#${escapeHtml(i.minor)}] ${escapeHtml(i.text)}</div>`).join('') : '<div class="text-slate-500">无</div>'}
+          </div>
+          <div class="p-3 rounded-xl bg-red-950/40 border border-red-800/50 space-y-1.5">
+            <div class="font-bold text-red-400">－ 当前相比该版本减少了 ${removed.length} 条：</div>
+            ${removed.length ? removed.map(i => `<div class="text-slate-300 line-through">[@${escapeHtml(i.major)}/#${escapeHtml(i.minor)}] ${escapeHtml(i.text)}</div>`).join('') : '<div class="text-slate-500">无</div>'}
+          </div>
+        `;
+      }
+      openModal('diffModal');
+    }
+
+    function restoreVersion(versionId) {
+      const ver = versions.find(v => v.id === versionId);
+      if (!ver) return;
+      if (!confirm(`确定要恢复到「${ver.note}」(${ver.createdAt}) 吗？（支持撤销）`)) return;
+
+      const backup = cloneState();
+      const targetState = getVersionState(ver);
+      db.items = JSON.parse(JSON.stringify(targetState.items));
+      db.emptyMajors = [...(targetState.emptyMajors || [])];
+      db.emptyMinors = [...(targetState.emptyMinors || [])];
+      if (targetState.materialsByDate) {
+        db.materialsByDate = JSON.parse(JSON.stringify(targetState.materialsByDate));
+      }
+      commitChange(`恢复至版本：${ver.note}`, backup);
+      switchTab('manage');
+    }
+
+    function getGhConfig() {
+      return JSON.parse(localStorage.getItem(GH_CONFIG_KEY)) || { token: '', gistId: '' };
+    }
+
+    function setSyncStatus(text, colorClass = 'text-slate-400') {
+      const el = document.getElementById('syncStatusText');
+      el.textContent = text;
+      el.className = `text-xs truncate ${colorClass}`;
+    }
+
+    function updateSyncBadge() {
+      const cfg = getGhConfig();
+      if (cfg.token && cfg.gistId) {
+        setSyncStatus(`☁️ 已绑定 Gist (${cfg.gistId.slice(0, 6)}...) · 自动同步已开`, 'text-emerald-400');
+      } else {
+        setSyncStatus('本地就绪 · 点击右上角绑定云同步', 'text-slate-400');
+      }
+    }
+
+    async function pushToGithub(silent = false, isAuto = false) {
+      const token = document.getElementById('ghTokenInput').value.trim() || getGhConfig().token;
+      let gistId = document.getElementById('ghGistIdInput').value.trim() || getGhConfig().gistId;
+      if (!token) {
+        if (!silent) alert('请先填入 GitHub Token！');
+        return;
+      }
+
+      if (isAuto) setSyncStatus('☁️ 正在自动同步云端...', 'text-sky-400');
+
+      const payload = {
+        description: '迪家直播评论短语库多设备同步数据',
+        public: false,
+        files: {
+          'didi_phrases_db.json': { content: JSON.stringify(db, null, 2) },
+          'didi_phrases_versions.json': { content: JSON.stringify(versions.slice(0, 30), null, 2) }
+        }
+      };
+
+      try {
+        const url = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
+        const method = gistId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        gistId = data.id;
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ token, gistId }));
+        document.getElementById('ghGistIdInput').value = gistId;
+
+        if (isAuto) {
+          const nowTime = new Date().toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          setSyncStatus(`☁️ 已自动同步 (${nowTime})`, 'text-emerald-400');
+        } else {
+          updateSyncBadge();
+          closeModal('syncModal');
+          if (!silent) alert(`✅ 云端同步成功！\nGist ID: ${gistId}`);
+        }
+      } catch (err) {
+        if (isAuto) {
+          setSyncStatus('⚠️ 自动同步失败，稍后可手动点云同步', 'text-amber-400');
+        } else if (!silent) {
+          alert('❌ 同步失败：' + err.message);
+        }
+      }
+    }
+
+    async function pullFromGithub() {
+      const token = document.getElementById('ghTokenInput').value.trim() || getGhConfig().token;
+      const gistId = document.getElementById('ghGistIdInput').value.trim() || getGhConfig().gistId;
+      if (!token || !gistId) return alert('请同时填入 GitHub Token 和 Gist ID！');
+      if (!confirm('确定从云端拉取并覆盖当前设备的数据吗？（支持撤销）')) return;
+
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const dbFile = data.files['didi_phrases_db.json'];
+        const verFile = data.files['didi_phrases_versions.json'];
+        if (!dbFile) throw new Error('云端未找到数据库文件');
+
+        const backup = cloneState();
+        const pulled = JSON.parse(dbFile.content);
+        db.items = Array.isArray(pulled.items) ? pulled.items : [];
+        db.emptyMajors = Array.isArray(pulled.emptyMajors) ? pulled.emptyMajors : [];
+        db.emptyMinors = Array.isArray(pulled.emptyMinors) ? pulled.emptyMinors : [];
+        if (pulled.materialsByDate) db.materialsByDate = pulled.materialsByDate;
+
+        if (verFile) {
+          versions = JSON.parse(verFile.content);
+          localStorage.setItem(VERSIONS_KEY, JSON.stringify(versions));
+        }
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ token, gistId }));
+        commitChange('从云端拉取最新数据', backup, { recordHistory: false, syncCloud: false });
+        updateSyncBadge();
+        loadMaterialByDate();
+        closeModal('syncModal');
+        alert('✅ 已从云端同步最新数据！');
+      } catch (err) {
+        alert('❌ 拉取失败：' + err.message);
+      }
+    }
+
+    function switchTab(tab) {
+      ['manage', 'generate', 'io', 'versions', 'remote'].forEach(t => {
+        const mainEl = document.getElementById(`tab-${t}`);
+        if (mainEl) mainEl.classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (nav) {
+          if (t === tab) {
+            nav.className = 'py-2 rounded-xl flex flex-col items-center justify-center text-pink-400 bg-pink-500/10 font-bold';
+          } else {
+            nav.className = 'py-2 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:text-slate-200';
+          }
+        }
+      });
+      if (tab === 'io') updateExportPreview();
+      if (tab === 'generate') {
+        initMaterialDate();
+        populateGeneratorSelectors(getCategoryTree());
+      }
+    }
+
+    function openModal(id) {
+      if (id === 'syncModal') {
+        const cfg = getGhConfig();
+        document.getElementById('ghTokenInput').value = cfg.token || '';
+        document.getElementById('ghGistIdInput').value = cfg.gistId || '';
+      } else if (id === 'aiApiModal') {
+        const cfg = getAiConfig();
+        document.getElementById('aiBaseUrlInput').value = cfg.baseUrl || 'https://api.deepseek.com/v1';
+        document.getElementById('aiModelInput').value = cfg.model || 'deepseek-chat';
+        document.getElementById('aiKeyInput').value = cfg.apiKey || '';
+      }
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    document.getElementById('autoRecordToggle').checked = prefs.autoRecord;
+    document.getElementById('autoCloudSyncToggle').checked = prefs.autoCloudSync;
+    initMaterialDate();
+    updateSyncBadge();
+    refreshAllViews();
+  </script>
+
+  <script>
+  /* 同步补丁 v5 */
+  (() => {
+  'use strict';
+  const RESET_GIST_ID = '';
+  const DIRTY_KEY='didi_dirty_v5', STAMP_KEY='didi_stamp_v5', META_KEY='didi_reset_meta_v5';
+  const DFILE='didi_phrases_db.json', TFILE='didi_phrases.txt', RFILE='didi_reset.json', OLDV='didi_phrases_versions.json';
+  const $=id=>document.getElementById(id);
+  const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const readJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+  const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+'_'+s.length};
+  const isDirty=()=>localStorage.getItem(DIRTY_KEY)==='1';
+  const setDirty=v=>{try{v?localStorage.setItem(DIRTY_KEY,'1'):localStorage.removeItem(DIRTY_KEY)}catch(e){}};
+  let lv=0,busy=false,again=false,timer=null,checked=false,paused=false;
+  const fresh=localStorage.getItem(STORAGE_KEY)===null;
+
+  function saveDb(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db))}
+    catch(e){
+      versions=versions.filter(v=>!v.isAuto);saveVersions();
+      try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db))}catch(e2){alert('⚠️ 本机存储已满，请先导出备份')}
+    }
+  }
+  function saveVersions(){
+    for(let t=0;t<40;t++){
+      try{localStorage.setItem(VERSIONS_KEY,JSON.stringify(versions));return true}catch(e){
+        if(versions.length<=1)break;
+        let k=-1;versions.forEach((v,i)=>{if(v.isAuto)k=i});if(k<0)k=versions.length-1;
+        versions.splice(k,1);
+      }
+    }
+    return false;
+  }
+  function trim(){let a=0,m=0;versions=versions.filter(v=>v.isAuto?++a<=15:++m<=30)}
+  const pack=(st,items)=>({c:items.map(i=>[i.major,i.minor,i.text,i.tag==='normal'?'':(i.tag||''),i.lastUsed||'']),em:st.emptyMajors||[],en:st.emptyMinors||[]});
+  function toCompact(v){
+    if(v.c)return v;
+    const st=v.state||{items:v.items||[],emptyMajors:[],emptyMinors:[]};
+    const p=pack(st,st.items||[]);
+    return Object.assign({id:v.id,createdAt:v.createdAt,note:v.note,isAuto:!!v.isAuto,count:v.count!=null?v.count:(st.items||[]).length,h:hash(JSON.stringify(p))},p);
+  }
+  function snap(note,isAuto){
+    const p=pack(db,db.items),h=hash(JSON.stringify(p));
+    if(isAuto&&versions[0]&&versions[0].h===h)return;
+    versions.unshift(Object.assign({id:'v_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),createdAt:new Date().toLocaleString('zh-CN',{hour12:false}),note:isAuto?'[自动] '+note:note,isAuto:!!isAuto,count:db.items.length,h},p));
+  }
+  window.appendHistorySnapshot=(note,isAuto)=>{snap(note,isAuto);trim();saveVersions()};
+  window.getVersionState=v=>{
+    if(v.state)return v.state;
+    if(v.c)return{emptyMajors:v.em||[],emptyMinors:v.en||[],materialsByDate:db.materialsByDate,items:v.c.map(r=>({id:nid(),major:r[0],minor:r[1],text:r[2],tag:r[3]||'normal',lastUsed:r[4]||''}))};
+    return{emptyMajors:[],emptyMinors:[],materialsByDate:db.materialsByDate,items:v.items||[]};
+  };
+  window.commitChange=(label,backup,opts={})=>{
+    const{recordHistory=true,syncCloud=true,fromCloud=false}=opts;
+    if(!fromCloud){db.updatedAt=new Date().toISOString();lv++;setDirty(true)}
+    saveDb();
+    if(backup)pushUndo(label,backup);
+    if(recordHistory&&prefs.autoRecord){snap(label,true);trim();saveVersions()}
+    refreshAllViews();
+    if(syncCloud&&prefs.autoCloudSync&&!fromCloud)schedule();
   };
 
-  Array.from(body.querySelectorAll('input[data-n]')).forEach((x) => {
-    x.onchange = () => {
-      const n = x.getAttribute('data-n'), i = s.cats.indexOf(n);
-      if (x.checked && i < 0) s.cats.push(n);
-      if (!x.checked && i >= 0) s.cats.splice(i, 1);
-      syncSummary();
-    };
-  });
-  $('cAll').onclick = () => { s.cats = allCatNames.slice(); syncSummary(); };
-  $('cClr').onclick = () => { s.cats = []; syncSummary(); };
-}
+  async function api(token,url,method,body){
+    const h={Accept:'application/vnd.github+json'};
+    if(token)h.Authorization='Bearer '+token;
+    if(body)h['Content-Type']='application/json';
+    const r=await fetch(url,{method:method||'GET',cache:'no-store',headers:h,body:body?JSON.stringify(body):undefined});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }
+  async function readFile(f){
+    if(!f)return null;
+    if(f.truncated&&f.raw_url)return(await fetch(f.raw_url,{cache:'no-store'})).text();
+    return f.content;
+  }
+  function creds(){
+    const c=getGhConfig(),open=!$('syncModal').classList.contains('hidden');
+    return{token:(open&&$('ghTokenInput').value.trim())||c.token||'',gistId:(open&&$('ghGistIdInput').value.trim())||c.gistId||''};
+  }
+  function toTxt(){
+    const g={};
+    (db.emptyMajors||[]).forEach(m=>{g[m]=g[m]||{}});
+    db.items.forEach(i=>{
+      if(i.tag==='archived')return;
+      g[i.major]=g[i.major]||{};
+      (g[i.major][i.minor]=g[i.major][i.minor]||[]).push(i.text);
+    });
+    (db.emptyMinors||[]).forEach(k=>{
+      const x=k.indexOf('::');if(x<0)return;
+      const a=k.slice(0,x),b=k.slice(x+2);
+      g[a]=g[a]||{};g[a][b]=g[a][b]||[];
+    });
+    const out=[];
+    Object.keys(g).forEach(m=>{out.push('@'+m);Object.keys(g[m]).forEach(n=>{out.push('#'+n);g[m][n].forEach(t=>out.push(t))});out.push('')});
+    return out.join('\n').trim();
+  }
 
-/* ---------- 设置 ---------- */
-$('btnSet').onclick = () => { const b = $('setBox'); b.style.display = b.style.display === 'none' ? '' : 'none'; $('tk').value = cfg.token; $('gid').value = cfg.gid; };
-$('btnSave').onclick = () => {
-  cfg.token = $('tk').value.trim();
-  let g = $('gid').value.trim();
-  const m = /[?&]g=([0-9a-fA-F]+)/.exec(g); if (m) g = m[1];
-  cfg.gid = g; save(); $('setBox').style.display = 'none'; msg('✔ 已保存'); refresh();
-};
-$('btnRefresh').onclick = refresh;
-renderTabs(); renderPanel();
-refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 8000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-})();
-</script>
+  async function push(o={}){
+    if(busy){again=true;return}
+    const{token,gistId}=creds();
+    if(!token){
+      if(o.auto)setSyncStatus('仅本机保存 · 未设置云同步 Token','text-slate-400');
+      else alert('请先填入 GitHub Token！');
+      return;
+    }
+    if(paused&&!o.force){setSyncStatus('⏸ 实时同步已暂停：请先点「拉取」，或点这里强制同步','text-amber-400');return}
+    busy=true;
+    try{
+      setSyncStatus('☁️ 同步中…','text-sky-400');
+      let id=gistId,drop=false;
+      if(id&&!checked){
+        const g=await api(token,'https://api.github.com/gists/'+id);
+        const t=await readFile(g.files[DFILE]);
+        const cd=t?JSON.parse(t):null;
+        if(g.files[OLDV])drop=true;
+        if(cd&&cd.items&&cd.items.length>0&&cd.updatedAt!==localStorage.getItem(STAMP_KEY)){
+          if(!confirm('云端已有 '+cd.items.length+' 条（可能来自其他设备），本机 '+db.items.length+' 条。\n继续会用本机覆盖云端。确定覆盖吗？\n（取消后可先点「⬇️ 拉取」获取云端内容）')){
+            paused=true;setSyncStatus('⏸ 实时同步已暂停：请先点「拉取」，或点这里强制同步','text-amber-400');return;
+          }
+        }
+        checked=true;
+      }
+      const myLv=lv,stamp=db.updatedAt,files={};
+      files[DFILE]={content:JSON.stringify(db)};
+      files[TFILE]={content:toTxt()||' '};
+      if(drop)files[OLDV]=null;
+      const j=await api(token,id?'https://api.github.com/gists/'+id:'https://api.github.com/gists',id?'PATCH':'POST',id?{files}:{description:'迪家直播评论短语库同步数据',public:false,files});
+      id=j.id;checked=true;paused=false;
+      localStorage.setItem(STAMP_KEY,stamp);setDirty(lv!==myLv);
+      localStorage.setItem(GH_CONFIG_KEY,JSON.stringify({token,gistId:id}));
+      const gi=$('ghGistIdInput');if(gi)gi.value=id;
+      setSyncStatus('☁️ 已同步 ('+new Date().toLocaleTimeString('zh-CN',{hour12:false})+')','text-emerald-400');
+      if(!o.auto){updateSyncBadge();closeModal('syncModal');alert('✅ 云端同步成功！')}
+    }catch(err){
+      setSyncStatus('⚠️ 同步失败('+err.message+')，稍后自动重试','text-amber-400');
+      if(!o.auto)alert('❌ 同步失败：'+err.message);
+      else setTimeout(()=>{if(isDirty())schedule()},15000);
+    }finally{
+      busy=false;
+      if(again){again=false;schedule()}
+    }
+  }
+  function schedule(){
+    const c=getGhConfig();
+    if(!c.token){setSyncStatus('仅本机保存 · 未设置云同步 Token','text-slate-400');return}
+    clearTimeout(timer);setSyncStatus('⏳ 即将同步…','text-amber-400');
+    timer=setTimeout(()=>{timer=null;push({auto:true})},500);
+  }
+  window.scheduleAutoCloudSync=schedule;
+  window.pushToGithub=(silent,isAuto)=>push({auto:!!(silent||isAuto),force:!silent&&!isAuto});
+
+  window.pullFromGithub=async()=>{
+    const{token,gistId}=creds();
+    if(!gistId)return alert('请先在「云同步」里填入 Gist ID。');
+    if(!confirm((isDirty()?'⚠️ 本机有尚未同步的修改，拉取后会丢失。\n':'')+'用云端数据替换本机当前数据？'))return;
+    try{
+      setSyncStatus('⬇️ 正在拉取…','text-sky-400');
+      const g=await api(token,'https://api.github.com/gists/'+gistId);
+      const t=await readFile(g.files[DFILE]);
+      if(!t)throw new Error('云端还没有数据');
+      const c=JSON.parse(t);
+      db.items=c.items||[];db.emptyMajors=c.emptyMajors||[];db.emptyMinors=c.emptyMinors||[];
+      db.materialsByDate=c.materialsByDate||{};db.updatedAt=c.updatedAt||new Date().toISOString();
+      localStorage.setItem(STAMP_KEY,db.updatedAt);setDirty(false);checked=true;paused=false;
+      const old=getGhConfig();
+      localStorage.setItem(GH_CONFIG_KEY,JSON.stringify({token:token||old.token||'',gistId}));
+      commitChange('从云端拉取最新数据',null,{recordHistory:false,syncCloud:false,fromCloud:true});
+      updateSyncBadge();try{loadMaterialByDate()}catch(e){}
+      setSyncStatus('✅ 已拉取云端（'+db.items.length+' 条）','text-emerald-400');
+      closeModal('syncModal');alert('✅ 已拉取云端数据（'+db.items.length+' 条）');
+    }catch(e){alert('❌ 拉取失败：'+e.message);updateSyncBadge()}
+  };
+
+  const meta=()=>readJ(META_KEY,null);
+  async function setReset(state,note,vid){
+    const{token,gistId}=creds();
+    if(!token||!gistId)return alert('请先在「云同步」里填好 Token，并点一次「保存配置并推送」。');
+    if(!confirm('把「'+note+'」设为重置版？\n之后其他设备首次打开，就是这一版。'))return;
+    try{
+      const at=new Date().toLocaleString('zh-CN',{hour12:false});
+      const files={};
+      files[RFILE]={content:JSON.stringify({note,at,items:state.items,emptyMajors:state.emptyMajors||[],emptyMinors:state.emptyMinors||[]})};
+      await api(token,'https://api.github.com/gists/'+gistId,'PATCH',{files});
+      localStorage.setItem(META_KEY,JSON.stringify({id:vid,note,at,count:state.items.length}));
+      renderVersions();
+      alert('✅ 已设为重置版（'+state.items.length+' 条）');
+    }catch(e){alert('❌ 设置失败：'+e.message)}
+  }
+  function copyLink(){
+    const{gistId}=creds();
+    if(!gistId)return alert('请先完成一次云同步。');
+    const u=location.origin+location.pathname+'?g='+gistId;
+    (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject())
+      .then(()=>alert('✅ 已复制。新设备第一次用这个链接打开：\n'+u))
+      .catch(()=>prompt('长按复制：',u));
+  }
+  function decorate(){
+    const tab=$('tab-versions'),box=$('versionListContainer');if(!tab||!box)return;
+    let bar=$('resetBar');
+    if(!bar){bar=document.createElement('div');bar.id='resetBar';bar.className='bg-slate-900 border border-pink-500/40 rounded-2xl p-4 space-y-3';tab.insertBefore(bar,box)}
+    const m=meta();
+    bar.innerHTML='<div class="font-bold text-white">📌 重置版（其他设备首次打开就是这一版）</div>'
+      +'<div class="text-xs text-slate-400">'+(m?escapeHtml(m.note)+' · '+m.count+' 条 · '+escapeHtml(m.at):'尚未设置')+'</div>'
+      +'<div class="flex flex-wrap gap-2"><button id="rsCur" class="px-3 py-2 rounded-xl bg-pink-600 text-white text-sm font-bold active:scale-95">把当前库设为重置版</button>'
+      +'<button id="rsLink" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-sm border border-slate-700 active:scale-95">🔗 复制新设备链接</button></div>';
+    $('rsCur').onclick=()=>setReset({items:db.items,emptyMajors:db.emptyMajors,emptyMinors:db.emptyMinors},'当前库 '+new Date().toLocaleString('zh-CN',{hour12:false}),'cur');
+    $('rsLink').onclick=copyLink;
+    [...box.children].forEach((card,i)=>{
+      const v=versions[i],btns=card.querySelector('.shrink-0');
+      if(!v||!btns||btns.querySelector('.rs'))return;
+      const b=document.createElement('button');
+      b.className='rs px-3 py-1.5 rounded-xl bg-pink-600/20 text-pink-300 text-xs font-medium border border-pink-500/40';
+      b.textContent=(m&&m.id===v.id)?'📌 重置版':'设为重置版';
+      b.onclick=()=>setReset(getVersionState(v),v.note,v.id);
+      btns.appendChild(b);
+    });
+  }
+  const rv=window.renderVersions;
+  window.renderVersions=function(){rv();decorate()};
+
+  async function loadReset(gid){
+    try{
+      setSyncStatus('⬇️ 正在载入重置版…','text-sky-400');
+      const g=await api('','https://api.github.com/gists/'+gid);
+      const t=await readFile(g.files[RFILE]);
+      if(!t){setSyncStatus('云端暂无重置版 · 本机为空','text-slate-400');return}
+      const d=JSON.parse(t);
+      db.items=d.items||[];db.emptyMajors=d.emptyMajors||[];db.emptyMinors=d.emptyMinors||[];
+      db.updatedAt=new Date().toISOString();
+      saveDb();refreshAllViews();
+      localStorage.setItem(META_KEY,JSON.stringify({id:'',note:d.note||'',at:d.at||'',count:db.items.length}));
+      setSyncStatus('✅ 已载入重置版（'+db.items.length+' 条）· 要最新内容请点「⬇️ 拉取」','text-emerald-400');
+    }catch(e){setSyncStatus('⚠️ 载入重置版失败('+e.message+')','text-amber-400')}
+  }
+
+  if(fresh){db.items=[];db.emptyMajors=[];db.emptyMinors=[];db.materialsByDate={}}
+  versions=versions.map(toCompact);trim();saveVersions();
+  const q=new URLSearchParams(location.search).get('g');
+  const gid=q||RESET_GIST_ID||getGhConfig().gistId||'';
+  if(gid&&!getGhConfig().gistId){const c=getGhConfig();localStorage.setItem(GH_CONFIG_KEY,JSON.stringify({token:c.token||'',gistId:gid}))}
+  if(q)history.replaceState(null,'',location.pathname);
+  refreshAllViews();updateSyncBadge();
+  const hr=document.querySelector('header > div.shrink-0');
+  if(hr){
+    const b=document.createElement('button');
+    b.className='px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm font-medium active:scale-95';
+    b.textContent='⬇️ 拉取';b.onclick=()=>window.pullFromGithub();
+    hr.insertBefore(b,hr.firstChild);
+  }
+  const st=$('syncStatusText');
+  if(st){st.style.cursor='pointer';st.onclick=()=>push({auto:true,force:true})}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer){clearTimeout(timer);timer=null;push({auto:true})}});
+  window.addEventListener('online',()=>{if(isDirty())schedule()});
+  if(fresh&&gid)loadReset(gid);
+  else if(isDirty())schedule();
+  })();
+  </script>
+
+  <script>
+  /* 遥控器嵌入与板块收起补丁 */
+  (() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const CMD = 'remote_cmd.json';
+  const nav = document.querySelector('nav');
+  const grid = nav && nav.querySelector('.grid');
+  if (!grid) return;
+
+  let devs = [], timer = null, sending = false;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const box = 'bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3';
+  const inp = 'w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-3 text-white';
+
+  // 底部增加第 5 个 Tab：遥控
+  grid.className = grid.className.replace('grid-cols-4', 'grid-cols-5');
+  const nb = document.createElement('button');
+  nb.id = 'nav-remote';
+  nb.onclick = () => switchTab('remote');
+  nb.innerHTML = '<span class="text-base">📡</span><span class="text-[11px] mt-0.5">遥控</span>';
+  grid.appendChild(nb);
+
+  // 遥控主界面 + 快速添加短语板块（均支持收起/展开）
+  const main = document.createElement('main');
+  main.id = 'tab-remote';
+  main.className = 'hidden flex-1 max-w-4xl w-full mx-auto px-4 pt-4 space-y-4';
+  main.innerHTML =
+    '<section class="' + box + '">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<h2 class="font-bold text-lg">📡 在线设备状态</h2>' +
+        '<div class="flex items-center gap-2">' +
+          '<button type="button" onclick="toggleSection(\'sec-rm-devs\', this)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs">收起 ▴</button>' +
+          '<button id="rmRefresh" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm active:scale-95">刷新</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="sec-rm-devs" class="sec-body space-y-2"><div id="rmDevs" class="space-y-2"></div></div>' +
+    '</section>' +
+
+    '<section class="' + box + '">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<h2 class="font-bold text-lg">🎛️ 远程控制</h2>' +
+        '<button type="button" onclick="toggleSection(\'sec-rm-ctrl\', this)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs">收起 ▴</button>' +
+      '</div>' +
+      '<div id="sec-rm-ctrl" class="sec-body space-y-3">' +
+        '<div><label class="block text-xs text-slate-400 mb-1">控制哪台设备</label><select id="rmTo" class="' + inp + '"></select></div>' +
+        '<div class="grid grid-cols-2 gap-3"><button id="rmRun" class="py-4 rounded-xl bg-emerald-600 text-white font-bold text-lg active:scale-95">▶ 开始</button>' +
+        '<button id="rmPause" class="py-4 rounded-xl bg-amber-600 text-white font-bold text-lg active:scale-95">⏸ 暂停</button></div>' +
+        '<div class="grid grid-cols-2 gap-3"><select id="rmGroup" class="' + inp + '"></select><select id="rmPreset" class="' + inp + '"></select></div>' +
+        '<button id="rmPreBtn" class="w-full py-3 rounded-xl bg-pink-600 text-white font-bold active:scale-95">切换到这个方案并运行</button>' +
+        '<div class="flex flex-wrap items-center gap-2 text-sm text-slate-300">每分钟 <input id="rmR1" type="number" value="12" min="0.5" step="1" class="w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-white"> ~ ' +
+        '<input id="rmR2" type="number" value="18" min="0.5" step="1" class="w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-white"> 条' +
+        '<button id="rmSpd" class="ml-auto px-4 py-2.5 rounded-xl bg-slate-700 text-white font-bold active:scale-95">应用速度</button></div>' +
+        '<p class="text-xs text-amber-300">速度超过 18 条/分，账号被限制的风险更高。</p>' +
+        '<button id="rmPull" class="w-full py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold active:scale-95">📥 让设备同步最新短语（只新增，不删除）</button>' +
+        '<div id="rmMsg" class="text-sm text-slate-300 min-h-[20px]"></div>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="' + box + '">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<div><h2 class="font-bold text-lg">⚡ 随节奏快速加短语</h2><p class="text-xs text-slate-400">跟上直播节奏即时补句，入库后自动记入版本与云同步</p></div>' +
+        '<button type="button" onclick="toggleSection(\'sec-rm-quickadd\', this)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs">收起 ▴</button>' +
+      '</div>' +
+      '<div id="sec-rm-quickadd" class="sec-body space-y-3">' +
+        '<div class="grid grid-cols-2 gap-3">' +
+          '<div><label class="block text-xs text-slate-400 mb-1">大栏目</label><input id="qaMajor" list="qaMajorList" type="text" placeholder="如：拉票1" class="' + inp + '"><datalist id="qaMajorList"></datalist></div>' +
+          '<div><label class="block text-xs text-slate-400 mb-1">小栏目</label><input id="qaMinor" list="qaMinorList" type="text" placeholder="如：卡点冲刺" class="' + inp + '"><datalist id="qaMinorList"></datalist></div>' +
+        '</div>' +
+        '<div class="flex gap-2">' +
+          '<input id="qaText" type="text" placeholder="输入或粘贴新短语，回车直接入库..." class="flex-1 ' + inp + '">' +
+          '<button id="qaAddBtn" type="button" class="px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shrink-0 active:scale-95">+ 加入</button>' +
+        '</div>' +
+        '<div class="flex items-center justify-between text-xs text-slate-400">' +
+          '<span id="qaTip">支持直接按 Enter 快速连续添加</span>' +
+          '<button id="qaSyncNow" type="button" class="text-pink-400 font-bold underline">立即推送短语并通知设备拉取</button>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  document.body.insertBefore(main, nav);
+
+  const cls = (on) => 'py-2 rounded-xl flex flex-col items-center justify-center ' + (on ? 'text-pink-400 bg-pink-500/10 font-bold' : 'text-slate-400 hover:text-slate-200');
+  nb.className = cls(false);
+
+  const origSwitch = window.switchTab;
+  window.switchTab = function (tab) {
+    origSwitch(tab);
+    const on = tab === 'remote';
+    main.classList.toggle('hidden', !on);
+    nb.className = cls(on);
+    clearInterval(timer); timer = null;
+    if (on) {
+      syncQuickAddOptions();
+      refresh();
+      timer = setInterval(refresh, 8000);
+    }
+  };
+
+  function syncQuickAddOptions() {
+    const tree = typeof getCategoryTree === 'function' ? getCategoryTree() : {};
+    const majors = Object.keys(tree);
+    const minors = new Set();
+    majors.forEach(m => tree[m].forEach(min => minors.add(min)));
+    if ($('qaMajorList')) $('qaMajorList').innerHTML = majors.map(m => '<option value="' + esc(m) + '">').join('');
+    if ($('qaMinorList')) $('qaMinorList').innerHTML = Array.from(minors).map(n => '<option value="' + esc(n) + '">').join('');
+    if ($('qaMajor') && !$('qaMajor').value.trim() && majors.length) $('qaMajor').value = majors[0];
+    if ($('qaMinor') && !$('qaMinor').value.trim() && minors.size) $('qaMinor').value = Array.from(minors)[0];
+  }
+
+  function quickAddPhrase() {
+    const major = ($('qaMajor').value || '').trim() || '氛围1';
+    const minor = ($('qaMinor').value || '').trim() || '快速补句';
+    const text = ($('qaText').value || '').trim();
+    if (!text) return $('qaText').focus();
+
+    const backup = cloneState();
+    db.emptyMajors = db.emptyMajors.filter(m => m !== major);
+    db.emptyMinors = db.emptyMinors.filter(k => k !== `${major}::${minor}`);
+    const exists = db.items.some(i => i.major === major && i.minor === minor && i.text === text);
+    if (!exists) {
+      db.items.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        major, minor, text, tag: 'normal', lastUsed: ''
+      });
+      commitChange(`遥控页快速添加至 @${major}/#${minor}`, backup);
+      $('qaText').value = '';
+      $('qaTip').textContent = `✔ 已加入「${text.slice(0, 16)}」(${text.length}字) → @${major}/#${minor}`;
+    } else {
+      $('qaTip').textContent = '该栏目已存在相同短语';
+    }
+    syncQuickAddOptions();
+    $('qaText').focus();
+  }
+
+  $('qaAddBtn').onclick = quickAddPhrase;
+  $('qaText').onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      quickAddPhrase();
+    }
+  };
+  $('qaSyncNow').onclick = async () => {
+    if (typeof window.pushToGithub === 'function') await window.pushToGithub(true, false);
+    await send({ type: 'pull' }, '推送短语并通知设备同步');
+  };
+
+  const cfg = () => getGhConfig();
+  const msg = (t) => { $('rmMsg').textContent = t; };
+  async function gist(method, body) {
+    const c = cfg();
+    const r = await fetch('https://api.github.com/gists/' + c.gistId + (method === 'GET' ? '?t=' + Date.now() : ''), {
+      method: method, cache: 'no-store',
+      headers: Object.assign({ Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json' }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  async function refresh() {
+    const c = cfg();
+    if (!c.token || !c.gistId) { $('rmDevs').innerHTML = '<div class="text-sm text-slate-400">请先在右上角「云同步」里填好 Token 和 Gist ID。</div>'; return; }
+    try {
+      const g = await gist('GET');
+      devs = [];
+      Object.keys(g.files).forEach((n) => {
+        if (n.indexOf('remote_dev_') !== 0) return;
+        try { const d = JSON.parse(g.files[n].content); if (Date.now() - d.at < 86400000) devs.push(d); } catch (e) {}
+      });
+      devs.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      render();
+    } catch (e) { msg('⚠️ 刷新失败：' + e.message); }
+  }
+
+  function render() {
+    const now = Date.now();
+    $('rmDevs').innerHTML = devs.length ? devs.map((d) => {
+      const age = Math.round((now - d.at) / 1000), off = age > 330;
+      const tag = off ? '⚫ 离线' : (d.running ? '🟢 运行中' : '⏸ 已暂停');
+      const a = d.ack ? '<div class="text-xs mt-1 ' + (d.ack.ok ? 'text-emerald-400' : 'text-red-400') + '">最近指令：' + (d.ack.ok ? '✔ ' : '✘ ') + esc(d.ack.msg) + '</div>' : '';
+      return '<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3"><div class="flex justify-between"><b class="text-white">' + esc(d.name) + '</b><span class="text-xs">' + tag + '</span></div>' +
+        '<div class="text-xs text-slate-400 mt-1">方案：' + esc(d.preset || '无') + ' · 手动速度 ' + esc((d.manual || [0, 0]).join('~')) + ' · ' + (age < 90 ? age + ' 秒前' : Math.round(age / 60) + ' 分钟前') + '</div>' +
+        '<div class="text-xs text-slate-300 mt-1 break-all">' + esc(d.status) + '</div>' + a + '</div>';
+    }).join('') : '<div class="text-sm text-slate-400">还没有设备上线。请在每台设备的评论助手面板点「ID」，填好 Gist ID、设备名和 Token。</div>';
+    const to = $('rmTo'), keep = to.value;
+    to.innerHTML = '<option value="all">全部设备</option>' + devs.map((d) => '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>').join('');
+    if (keep && Array.from(to.options).some((o) => o.value === keep)) to.value = keep;
+    fillPresets();
+  }
+  function fillPresets() {
+    const t = $('rmTo').value, map = {};
+    devs.filter((d) => t === 'all' || d.id === t).forEach((d) => (d.presets || []).forEach((p) => { (map[p[0]] = map[p[0]] || []); if (map[p[0]].indexOf(p[1]) < 0) map[p[0]].push(p[1]); }));
+    const gs = $('rmGroup'), ps = $('rmPreset'), kg = gs.value, kp = ps.value;
+    gs.innerHTML = Object.keys(map).map((g) => '<option>' + esc(g) + '</option>').join('') || '<option value="">（无方案）</option>';
+    if (kg && map[kg]) gs.value = kg;
+    ps.innerHTML = (map[gs.value] || []).map((p) => '<option>' + esc(p) + '</option>').join('') || '<option value="">（无方案）</option>';
+    if (kp && Array.from(ps.options).some((o) => o.value === kp)) ps.value = kp;
+  }
+  $('rmTo').onchange = fillPresets;
+  $('rmGroup').onchange = () => { const old = $('rmGroup').value; fillPresets(); $('rmGroup').value = old; fillPresets(); };
+  $('rmRefresh').onclick = refresh;
+
+  async function send(c, label) {
+    const k = cfg();
+    if (!k.token || !k.gistId) return msg('请先在「云同步」里填好 Token 和 Gist ID。');
+    if (sending) return;
+    sending = true; msg('⏳ 正在发送…');
+    try {
+      const g = await gist('GET');
+      let list = [];
+      try { list = JSON.parse(g.files[CMD].content).cmds || []; } catch (e) {}
+      c.t = Date.now(); c.id = c.t.toString(36) + Math.random().toString(36).slice(2, 5); c.to = $('rmTo').value || 'all';
+      list = list.filter((x) => c.t - x.t < 3600000).concat([c]).slice(-15);
+      const files = {}; files[CMD] = { content: JSON.stringify({ cmds: list }) };
+      await gist('PATCH', { files: files });
+      msg('✔ 已发出：' + label + '（设备约 20 秒内执行，结果会显示在上面的设备卡片里）');
+    } catch (e) { msg('❌ 发送失败：' + e.message); }
+    finally { sending = false; }
+  }
+  $('rmRun').onclick = () => send({ type: 'run' }, '开始');
+  $('rmPause').onclick = () => send({ type: 'pause' }, '暂停');
+  $('rmPreBtn').onclick = () => {
+    const g = $('rmGroup').value, n = $('rmPreset').value;
+    if (!n) return msg('没有可选的方案。请先在设备上建好方案。');
+    send({ type: 'preset', group: g, name: n }, '切换到方案「' + n + '」');
+  };
+  $('rmSpd').onclick = () => {
+    const a = Number($('rmR1').value), b = Number($('rmR2').value);
+    if (!(a > 0)) return msg('请填速度。');
+    if (a > 18 || b > 18) { if (!confirm('速度超过 18 条/分，账号被限制的风险更高，确定吗？')) return; }
+    send({ type: 'speed', r1: a, r2: Math.max(a, b || a) }, '速度 ' + a + '~' + Math.max(a, b || a) + ' 条/分');
+  };
+  $('rmPull').onclick = () => send({ type: 'pull' }, '同步最新短语');
+  })();
+  </script>
 </body>
 </html>
