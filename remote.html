@@ -675,7 +675,7 @@
         <button onclick="closeModal('syncModal')" class="p-2 text-slate-400 hover:text-white text-xl">✕</button>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed">
-        填入 GitHub Personal Access Token（勾选 <code class="text-pink-400">gist</code>）和 Gist ID。开启「修改后自动同步」后，修改停止后会自动同步到云端。
+        填入 GitHub Personal Access Token（勾选 <code class="text-pink-400">gist</code>）和 Gist ID。开启「修改后自动同步」后，修改停止 15 秒会自动同步到云端。
       </p>
       <div class="space-y-3">
         <div>
@@ -794,7 +794,7 @@
       setSyncStatus('⏳ 准备自动同步云端...', 'text-amber-400');
       autoSyncTimer = setTimeout(() => {
         pushToGithub(true, true);
-      }, 4000);
+      }, 15000);
     }
 
     function pushUndo(message, previousState) {
@@ -2496,9 +2496,17 @@
           setSyncStatus('☁️ 已同步 (' + new Date().toLocaleTimeString('zh-CN', { hour12: false }) + ')', 'text-emerald-400');
           if (!o.auto) { updateSyncBadge(); closeModal('syncModal'); alert('✅ 云端同步成功！'); }
         } catch (err) {
-          setSyncStatus('⚠️ 同步失败(' + err.message + ')，稍后自动重试', 'text-amber-400');
+          const isAuthOrRateErr = /HTTP (401|403)/.test(err.message);
+          if (isAuthOrRateErr) {
+            clearTimeout(timer);
+            timer = null;
+            paused = true;
+            setSyncStatus('⚠️ 同步失败(' + err.message + ')，已暂停自动重试，请检查权限或稍后手动点云同步', 'text-amber-400');
+          } else {
+            setSyncStatus('⚠️ 同步失败(' + err.message + ')，稍后自动重试', 'text-amber-400');
+            if (o.auto) setTimeout(() => { if (isDirty() && !paused) schedule(); }, 30000);
+          }
           if (!o.auto) alert('❌ 同步失败：' + err.message);
-          else setTimeout(() => { if (isDirty()) schedule(); }, 15000);
         } finally {
           busy = false;
           if (again) { again = false; schedule(); }
@@ -2507,8 +2515,8 @@
       function schedule() {
         const c = getGhConfig();
         if (!c.token) { setSyncStatus('仅本机保存 · 未设置云同步 Token', 'text-slate-400'); return; }
-        clearTimeout(timer); setSyncStatus('⏳ 即将同步…', 'text-amber-400');
-        timer = setTimeout(() => { timer = null; push({ auto: true }); }, 500);
+        clearTimeout(timer); setSyncStatus('⏳ 停手 15 秒后自动同步…', 'text-amber-400');
+        timer = setTimeout(() => { timer = null; push({ auto: true }); }, 15000);
       }
       window.scheduleAutoCloudSync = schedule;
       window.pushToGithub = (silent, isAuto) => push({ auto: !!(silent || isAuto), force: !silent && !isAuto });
