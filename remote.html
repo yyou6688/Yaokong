@@ -2706,6 +2706,11 @@
             try { const d = JSON.parse(g.files[n].content); if (Date.now() - d.at < 86400000) devs.push(d); } catch (e) {}
           });
           devs.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+          try { const ch = JSON.parse(g.files['remote_chan.json'].content); if (ch.topic) chanTopic = ch.topic; } catch (e) {}
+          if (!chanTopic) {
+            const t = 'dyc-' + Array.from(crypto.getRandomValues(new Uint8Array(12))).map((x) => (x % 36).toString(36)).join('');
+            try { await gist('PATCH', { files: { 'remote_chan.json': { content: JSON.stringify({ topic: t }) } } }); chanTopic = t; } catch (e) {}
+          }
           if (cur !== 'all' && !devOf(cur)) cur = 'all';
           renderTabs();
           const s = sigOf();
@@ -2742,6 +2747,7 @@
         return '<div style="display:flex;justify-content:space-between"><b>' + esc(d.name) + '</b><span class="rm-sm">' + tag + '</span></div>' +
           '<div class="rm-sm">当前方案：' + esc(d.preset || '无') + ' · 手动速度 ' + esc((d.manual || [0, 0]).join('~')) + ' · ' + (age < 90 ? age + ' 秒前' : Math.round(age / 60) + ' 分钟前') + '</div>' +
           '<div class="rm-sm">控速范围：' + esc(scopeText(d)) + '</div>' +
+          '<div class="rm-sm">通道：' + (d.chan === 'rt' ? '⚡ 实时推送' : '🔁 加快查询（每5秒）') + (d.pool ? ' · 速加临时池 ' + d.pool + ' 条' : '') + '</div>' +
           '<div class="rm-sm" style="color:#cbd5e1;word-break:break-all">' + esc(d.status) + '</div>' + a;
       }
 
@@ -2755,18 +2761,21 @@
         if (!k.token || !k.gid) return msg('请先点右上角「设置」或在「云同步」填好 Token 和 Gist ID。');
         if (sending) return;
         const d = devOf(to);
-        if (d && isOff(d) && !confirm('「' + d.name + '」现在显示离线，指令要等它重新上线才会执行（10 分钟内有效）。仍要发送吗？')) return;
+        if (d && isOff(d) && c.type !== 'qclear' && c.type !== 'quick' && !confirm('「' + d.name + '」现在显示离线，指令要等它重新上线才会执行（10 分钟内有效）。仍要发送吗？')) return;
         sending = true; msg('⏳ 正在发送…');
-        try {
+        c.t = Date.now(); c.id = c.t.toString(36) + Math.random().toString(36).slice(2, 5); c.to = to;
+        const body = JSON.stringify(c);
+        let rt = false;
+        if (chanTopic && body.length < 3500) { try { fetch('https://ntfy.sh/' + chanTopic, { method: 'POST', body }).catch(() => {}); rt = true; } catch (e) {} }   // 主通道：实时推送
+        try {   // 备用通道：写入 Gist，设备加快查询
           const g = await gist('GET');
           let list = [];
           try { list = JSON.parse(g.files[CMD].content).cmds || []; } catch (e) {}
-          c.t = Date.now(); c.id = c.t.toString(36) + Math.random().toString(36).slice(2, 5); c.to = to;
           list = list.filter((x) => c.t - x.t < 3600000).concat([c]).slice(-25);
           const files = {}; files[CMD] = { content: JSON.stringify({ cmds: list }) };
           await gist('PATCH', { files });
-          msg('✔ 已发出：' + label + '（设备约 20 秒内执行，结果显示在设备状态里）');
-        } catch (e) { msg('❌ 发送失败：' + e.message); }
+          msg('✔ 已发出：' + label + (rt ? '（实时约 1~3 秒，备用通道 5 秒内兜底）' : '（暂无实时通道，设备约 5~20 秒内执行）'));
+        } catch (e) { msg(rt ? '⚠️ 备用通道失败：' + e.message + '（实时推送已发出）' : '❌ 发送失败：' + e.message); }
         finally { sending = false; }
       }
 
@@ -2824,9 +2833,9 @@
           ivJitter: c.jitterSec ?? 1,
           ivRandom: c.randomInterval !== false,
           ivPerCat: !!c.perCatInterval,
-          monthTarget: c.target ?? 170000,
+          monthTarget: c.target ?? 0,
           perMinCap: c.cap ?? 11,
-          extraSent: c.baseSent ?? 3700,
+          extraSent: c.baseSent ?? 0,
           autoPace: c.auto !== false,
           manualOn: c.manualOn !== false,
           manualMin: c.manualMin ?? (d.manual && d.manual[0] > 0 ? d.manual[0] : 7.5),
@@ -2900,93 +2909,123 @@
         }
       }
 
+      // ===== 速加短语：推送到设备的临时池（实时 + 备用双通道） =====
+      const QMODE = 'dyc_q_lastmode_v1', QOPT = 'dyc_q_opts_v1';
+      let qSel = null, chanTopic = '';
+      let qOpt = { auto: false, save: false, prio: 60, ttl: 30 };
+      try { Object.assign(qOpt, JSON.parse(localStorage.getItem(QOPT) || '{}')); } catch (e) {}
+      const saveQOpt = () => { try { localStorage.setItem(QOPT, JSON.stringify(qOpt)); } catch (e) {} };
+      const lastMode = () => { try { return localStorage.getItem(QMODE) || 'overwrite'; } catch (e) { return 'overwrite'; } };
+      const onlineDevs = () => devs.filter((d) => !isOff(d));
+      const chanTag = (d) => (d.chan === 'rt' ? '⚡实时' : '🔁加快查询');
+
       function quickAddCardHtml(tree) {
         ensureQuickDefaults(tree);
         const majors = Object.keys(tree || {});
-        const majorOpts = majors.length
-          ? majors.map((m) => '<option value="' + esc(m) + '"' + (m === quickMajor ? ' selected' : '') + '>@' + esc(m) + '</option>').join('')
-          : '<option value="' + esc(quickMajor || '氛围1') + '">@' + esc(quickMajor || '氛围1') + '</option>';
-
+        const majorOpts = (majors.length ? majors : [quickMajor || '氛围1']).map((m) => '<option value="' + esc(m) + '"' + (m === quickMajor ? ' selected' : '') + '>@' + esc(m) + '</option>').join('');
         const minors = (tree && tree[quickMajor]) ? Array.from(tree[quickMajor]) : [];
-        const minorOpts = minors.length
-          ? minors.map((n) => '<option value="' + esc(n) + '"' + (n === quickMinor ? ' selected' : '') + '>#' + esc(n) + '</option>').join('')
-          : '<option value="' + esc(quickMinor || '节奏补句') + '">#' + esc(quickMinor || '节奏补句') + '</option>';
-
+        const minorOpts = (minors.length ? minors : [quickMinor || '节奏补句']).map((n) => '<option value="' + esc(n) + '"' + (n === quickMinor ? ' selected' : '') + '>#' + esc(n) + '</option>').join('');
+        const on = onlineDevs(), sel = qSel || on.map((d) => d.id);
+        const devHtml = on.length
+          ? on.map((d) => '<label class="rm-ck"><input type="checkbox" data-qd="' + esc(d.id) + '"' + (sel.indexOf(d.id) >= 0 ? ' checked' : '') + '><span>' + esc(d.name) + ' · ' + (d.running ? '运行中' : '暂停中') + ' · ' + chanTag(d) + (d.pool ? ' · 池 ' + d.pool + ' 条' : '') + '</span></label>').join('')
+          : '<div class="rm-sm">现在没有在线设备</div>';
         return '<div class="rm-card" id="rmCardQuickAdd">' +
-          '<div class="rm-card-head"><div class="rm-card-title"><span>⚡ 随节奏快速加短语</span><span class="rm-pill">实时入库</span></div>' + foldBtnHtml('rmCardQuickAdd') + '</div>' +
+          '<div class="rm-card-head"><div class="rm-card-title"><span>⚡ 速加短语</span><span class="rm-pill">推送到设备</span></div>' + foldBtnHtml('rmCardQuickAdd') + '</div>' +
           '<div class="rm-body">' +
-            '<div class="rm-sm">跟上直播节奏即时补句，回车即可连续添加并自动记录版本与同步。</div>' +
-            '<div class="rm-grid2">' +
-              '<select id="rmQMajor" class="rm-sel">' + majorOpts + '</select>' +
-              '<select id="rmQMinor" class="rm-sel">' + minorOpts + '</select>' +
-            '</div>' +
-            '<div class="rm-row">' +
-              '<input id="rmQText" class="rm-in" type="text" placeholder="输入或粘贴短语，按 Enter 直接入库..." value="' + esc(quickText) + '">' +
-              '<button type="button" class="rm-btn rm-g" id="rmQSubmit" style="width:auto;flex:none;padding:10px 18px">+ 加入</button>' +
-            '</div>' +
+            '<div class="rm-sm">每行一条，回车后选「覆盖 / 合并」。设备下一条评论就发速加短语（插队），之后一段时间优先轮发，时间到自动回到正常短语池。</div>' +
+            '<textarea id="rmQText" class="rm-in" rows="3" placeholder="输入短语，回车推送（Shift+回车换行）...">' + esc(quickText) + '</textarea>' +
+            '<div id="rmQPop" style="display:none;margin-top:8px"><div class="rm-row">' +
+              '<button type="button" class="rm-btn rm-b" id="rmQOver" data-m="overwrite">覆盖</button>' +
+              '<button type="button" class="rm-btn rm-g" id="rmQMerge" data-m="merge">合并</button>' +
+              '<button type="button" class="rm-btn rm-y" id="rmQClear" data-m="clear">清空临时池</button></div>' +
+              '<div class="rm-sm" id="rmQPopTip"></div></div>' +
+            '<div class="rm-sub-card" style="margin-top:10px"><div class="rm-sm" style="margin-bottom:6px">推送到（在线设备）：</div>' + devHtml +
+              '<div class="rm-row"><button type="button" class="rm-s" id="rmQAll" style="flex:1">全选</button><button type="button" class="rm-s" id="rmQNone" style="flex:1">清空</button></div></div>' +
+            '<label class="rm-ck"><input type="checkbox" id="rmQAuto"' + (qOpt.auto ? ' checked' : '') + '><span>暂停中的设备也自动开始</span></label>' +
+            '<label class="rm-ck"><input type="checkbox" id="rmQSave"' + (qOpt.save ? ' checked' : '') + '><span>同时存入短语库（默认只进临时池）</span></label>' +
+            '<div class="rm-grid2"><select id="rmQMajor" class="rm-sel">' + majorOpts + '</select><select id="rmQMinor" class="rm-sel">' + minorOpts + '</select></div>' +
+            '<div class="rm-inline"><span>优先轮发</span><input id="rmQPrio" class="rm-sm-in" type="number" min="0" step="10" value="' + esc(qOpt.prio) + '"><span>秒</span><span>指令有效期</span><input id="rmQTtl" class="rm-sm-in" type="number" min="5" step="5" value="' + esc(qOpt.ttl) + '"><span>秒</span></div>' +
           '</div></div>';
       }
 
-      function bindQuickAdd() {
-        const qMaj = $('rmQMajor'), qMin = $('rmQMinor'), qTxt = $('rmQText'), qBtn = $('rmQSubmit');
-        if (!qMaj || !qMin || !qTxt || !qBtn) return;
+      function addToDb(major, minor, phrases) {
+        if (typeof db === 'undefined' || typeof commitChange !== 'function') return 0;
+        const backup = typeof cloneState === 'function' ? cloneState() : null;
+        db.emptyMajors = (db.emptyMajors || []).filter((m) => m !== major);
+        db.emptyMinors = (db.emptyMinors || []).filter((k) => k !== major + '::' + minor);
+        let n = 0;
+        phrases.forEach((text) => {
+          if (db.items.some((i) => i.major === major && i.minor === minor && i.text === text)) return;
+          db.items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), major, minor, text, tag: 'normal', lastUsed: '' });
+          n++;
+        });
+        if (n) commitChange('遥控速加存入 @' + major + '/#' + minor, backup);
+        return n;
+      }
 
+      async function qSend(mode) {
+        const phrases = ($('rmQText').value || '').split(/\n+/).map((s) => s.trim()).filter(Boolean);
+        if (mode !== 'clear' && !phrases.length) return msg('请先输入短语内容。');
+        const ids = Array.from(document.querySelectorAll('[data-qd]')).filter((x) => x.checked).map((x) => x.getAttribute('data-qd'));
+        if (!ids.length) return msg('请至少勾选一台在线设备。');
+        const major = ($('rmQMajor').value || quickMajor || '氛围1').trim(), minor = ($('rmQMinor').value || quickMinor || '节奏补句').trim();
+        const saveLib = $('rmQSave').checked;
+        let info = '';
+        if (mode !== 'clear') {
+          try { localStorage.setItem(QMODE, mode); } catch (e) {}
+          if (saveLib) info = '，存入页面短语库 ' + addToDb(major, minor, phrases) + ' 条';
+        }
+        for (let i = 0; i < ids.length; i++) {
+          const d = devOf(ids[i]); if (!d) continue;
+          const c = mode === 'clear' ? { type: 'qclear' }
+            : { type: 'quick', phrases, mode, prio: qOpt.prio, ttl: qOpt.ttl, autoStart: qOpt.auto, save: saveLib ? { major, minor } : null };
+          await send(c, d.name + (mode === 'clear' ? ' 清空临时池' : ' 速加' + phrases.length + '条（' + (mode === 'merge' ? '合并' : '覆盖') + '）' + info), d.id);
+        }
+        if (mode !== 'clear') { quickText = ''; $('rmQText').value = ''; }
+        $('rmQPop').style.display = 'none';
+        setTimeout(refresh, 1500);
+      }
+
+      function bindQuickAdd() {
+        const t = $('rmQText'); if (!t) return;
+        const qMaj = $('rmQMajor'), qMin = $('rmQMinor');
         qMaj.onchange = () => {
           quickMajor = qMaj.value.trim() || '氛围1';
           const tree = typeof getCategoryTree === 'function' ? getCategoryTree() : {};
           const minors = tree[quickMajor] ? Array.from(tree[quickMajor]) : [];
           quickMinor = minors[0] || '节奏补句';
-          qMin.innerHTML = minors.length
-            ? minors.map((n) => '<option value="' + esc(n) + '"' + (n === quickMinor ? ' selected' : '') + '>#' + esc(n) + '</option>').join('')
-            : '<option value="' + esc(quickMinor) + '">#' + esc(quickMinor) + '</option>';
+          qMin.innerHTML = (minors.length ? minors : [quickMinor]).map((n) => '<option value="' + esc(n) + '"' + (n === quickMinor ? ' selected' : '') + '>#' + esc(n) + '</option>').join('');
         };
         qMin.onchange = () => { quickMinor = qMin.value.trim() || '节奏补句'; };
-        qTxt.oninput = () => { quickText = qTxt.value; };
-
-        const doAdd = () => {
-          const text = qTxt.value.trim();
-          const major = (qMaj.value || quickMajor || '氛围1').trim();
-          const minor = (qMin.value || quickMinor || '节奏补句').trim();
-          if (!text) return msg('请先输入短语内容。');
-          if (typeof db === 'undefined' || typeof commitChange !== 'function') return;
-
-          const backup = typeof cloneState === 'function' ? cloneState() : null;
-          db.emptyMajors = (db.emptyMajors || []).filter((m) => m !== major);
-          db.emptyMinors = (db.emptyMinors || []).filter((k) => k !== major + '::' + minor);
-
-          const exists = db.items.some((i) => i.major === major && i.minor === minor && i.text === text);
-          if (exists) {
-            msg('⚠️ 该栏目下已存在相同短语');
-            return;
-          }
-          db.items.push({
-            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            major,
-            minor,
-            text,
-            tag: 'normal',
-            lastUsed: ''
-          });
-          quickText = '';
-          qTxt.value = '';
-          qTxt.focus();
-          commitChange('遥控快速加短语至 @' + major + '/#' + minor, backup);
-          msg('✔ 已加入 @' + major + ' / #' + minor + '：' + text);
+        const showPop = () => {
+          const m = lastMode();
+          $('rmQPop').style.display = '';
+          ['rmQOver', 'rmQMerge'].forEach((id) => { $(id).style.outline = ($(id).getAttribute('data-m') === m) ? '3px solid #f472b6' : 'none'; });
+          $('rmQPopTip').textContent = '再按一次回车 = 上次选择「' + (m === 'merge' ? '合并' : '覆盖') + '」；想换就点另一个。';
         };
-
-        qBtn.onclick = doAdd;
-        qTxt.onkeydown = (e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            doAdd();
-          }
+        t.oninput = () => { quickText = t.value; $('rmQPop').style.display = 'none'; };
+        t.onkeydown = (e) => {
+          if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+          e.preventDefault();
+          if (!t.value.trim()) return;
+          if ($('rmQPop').style.display === 'none') showPop(); else qSend(lastMode());
         };
+        ['rmQOver', 'rmQMerge', 'rmQClear'].forEach((id) => { $(id).onclick = () => qSend($(id).getAttribute('data-m')); });
+        Array.from(document.querySelectorAll('[data-qd]')).forEach((x) => {
+          x.onchange = () => { qSel = Array.from(document.querySelectorAll('[data-qd]')).filter((y) => y.checked).map((y) => y.getAttribute('data-qd')); };
+        });
+        $('rmQAll').onclick = () => { Array.from(document.querySelectorAll('[data-qd]')).forEach((x) => { x.checked = true; }); qSel = onlineDevs().map((d) => d.id); };
+        $('rmQNone').onclick = () => { Array.from(document.querySelectorAll('[data-qd]')).forEach((x) => { x.checked = false; }); qSel = []; };
+        $('rmQAuto').onchange = () => { qOpt.auto = $('rmQAuto').checked; saveQOpt(); };
+        $('rmQSave').onchange = () => { qOpt.save = $('rmQSave').checked; saveQOpt(); };
+        $('rmQPrio').onchange = () => { qOpt.prio = Math.max(0, Number($('rmQPrio').value) || 0); saveQOpt(); };
+        $('rmQTtl').onchange = () => { qOpt.ttl = Math.max(5, Number($('rmQTtl').value) || 30); saveQOpt(); };
       }
 
       window.onRemoteQuickAddSync = (tree) => {
         if ($('tab-remote') && !$('tab-remote').classList.contains('hidden')) {
           const card = $('rmCardQuickAdd');
-          if (card) {
+          if (card && document.activeElement !== $('rmQText')) {
             const tmp = document.createElement('div');
             tmp.innerHTML = quickAddCardHtml(tree);
             card.replaceWith(tmp.firstElementChild);
@@ -3102,11 +3141,11 @@
             '<div class="rm-body">' +
               '<div class="rm-inline">' +
                 '<span>月目标</span><input id="rmTgMonth" class="rm-sm-in" type="number" min="0" step="100" value="' + esc(f.monthTarget) + '"><span>条</span>' +
-                '<span>每分钟上限</span><input id="rmTgCap" class="rm-sm-in" type="number" min="1" step="1" value="' + esc(f.perMinCap) + '"><span>条</span>' +
+                '<button type="button" class="rm-s" id="rmBGoal" style="padding:6px 10px">仅修改这台</button>' +
               '</div>' +
-              '<div class="rm-inline">' +
-                '<span>本月脚本之外已发</span><input id="rmTgExtra" class="rm-sm-in" type="number" min="0" step="10" value="' + esc(f.extraSent) + '"><span>条</span>' +
-              '</div>' +
+              '<div class="rm-sm">月目标和「脚本之外已发」由每台设备自己保存，永远不会被同步或覆盖；这里显示设备汇报的真实数值，只有点「仅修改这台」才会改动这一台。</div>' +
+              '<div class="rm-inline"><span>每分钟上限</span><input id="rmTgCap" class="rm-sm-in" type="number" min="1" step="1" value="' + esc(f.perMinCap) + '"><span>条</span></div>' +
+              ledgerHtml(d) +
               '<label class="rm-ck"><input type="checkbox" id="rmTgAuto"' + (f.autoPace ? ' checked' : '') + '><span>按目标自动控速（只在直播时段发送）</span></label>' +
               '<div class="rm-inline">' +
                 '<label class="rm-ck" style="margin:0;flex:none;width:auto"><input type="checkbox" id="rmTgManualOn"' + (f.manualOn ? ' checked' : '') + '><span>手动指定速度</span></label>' +
@@ -3139,6 +3178,19 @@
         $('rmBRun').onclick = () => send({ type: 'run' }, d.name + ' 开始', d.id);
         $('rmBPause').onclick = () => send({ type: 'pause' }, d.name + ' 暂停', d.id);
         $('rmBPull').onclick = () => send({ type: 'pull' }, d.name + ' 同步最新短语', d.id);
+        $('rmBGoal').onclick = () => {
+          const v = Math.max(0, Math.floor(Number($('rmTgMonth').value) || 0));
+          if (!confirm('只把「' + d.name + '」的月目标改为 ' + v + ' 条？其他设备不受影响。')) return;
+          send({ type: 'goal_set', target: v }, d.name + ' 月目标改为 ' + v, d.id);
+        };
+        $('rmLedAdd').onclick = () => {
+          const n = Math.floor(Number($('rmLedN').value) || 0);
+          if (n <= 0) return msg('请填大于 0 的条数。');
+          send({ type: 'base_add', n, note: $('rmLedQ').value.trim() }, d.name + ' 脚本之外已发 +' + n, d.id);
+        };
+        Array.from(document.querySelectorAll('[data-bd]')).forEach((b) => {
+          b.onclick = () => send({ type: 'base_del', t: Number(b.getAttribute('data-bd')) }, d.name + ' 删除一笔记录', d.id);
+        });
 
         Array.from(p.querySelectorAll('.rm-preset-btn')).forEach((btn) => {
           btn.onclick = () => {
@@ -3222,7 +3274,6 @@
         const syncTargetForm = () => {
           f.monthTarget = Math.max(0, Number($('rmTgMonth').value) || 0);
           f.perMinCap = Math.max(1, Number($('rmTgCap').value) || 11);
-          f.extraSent = Math.max(0, Number($('rmTgExtra').value) || 0);
           f.autoPace = $('rmTgAuto').checked;
           f.manualOn = $('rmTgManualOn').checked;
           f.manualMin = Math.max(0.5, Number($('rmTgMan1').value) || 7.5);
@@ -3240,7 +3291,7 @@
           const cb = $('rmCalcBoard');
           if (cb) cb.innerHTML = calcBoardHtml(d, f, s);
         };
-        ['rmTgMonth', 'rmTgCap', 'rmTgExtra', 'rmTgAuto', 'rmTgManualOn', 'rmTgMan1', 'rmTgMan2', 'rmTgEv1', 'rmTgEv2', 'rmTgOvertime', 'rmTgManualLive', 'rmTgRot', 'rmTzSel', 'rmAmS', 'rmAmE', 'rmPmS', 'rmPmE'].forEach((id) => {
+        ['rmTgMonth', 'rmTgCap', 'rmTgAuto', 'rmTgManualOn', 'rmTgMan1', 'rmTgMan2', 'rmTgEv1', 'rmTgEv2', 'rmTgOvertime', 'rmTgManualLive', 'rmTgRot', 'rmTzSel', 'rmAmS', 'rmAmE', 'rmPmS', 'rmPmE'].forEach((id) => {
           const el = $(id);
           if (el) { el.oninput = syncTargetForm; el.onchange = syncTargetForm; }
         });
@@ -3250,9 +3301,7 @@
           if (f.manualMax > 18 && !confirm('手动速度上限超过 18 条/分，账号被限制的风险更高，确定吗？')) return;
           send({
             type: 'target_cfg',
-            target: f.monthTarget,
             cap: f.perMinCap,
-            baseSent: f.extraSent,
             auto: f.autoPace,
             manualOn: f.manualOn,
             manualMin: f.manualMin,
@@ -3280,6 +3329,13 @@
         bindFolds();
       }
 
+      function ledgerHtml(d) {
+        const b = d.base || {}, m = b.month || '', L = (b.log || []).slice().sort((x, y) => y.t - x.t);
+        return '<div class="rm-sub-card" style="margin-top:8px"><div class="rm-sm"><b>本月（' + esc(m) + '）脚本之外已发：' + esc((d.cfg || {}).baseSent || 0) + ' 条</b>（「' + esc(d.name) + '」自己记账，每月 1 号自动清零，上月记录保留）</div>' +
+          '<div class="rm-inline"><span>本次增加</span><input id="rmLedN" class="rm-sm-in" type="number" min="1" step="10"><span>条 备注</span><input id="rmLedQ" class="rm-sm-in" type="text" style="max-width:120px"><button type="button" class="rm-btn rm-g" id="rmLedAdd" style="width:auto;padding:6px 14px">加入</button></div>' +
+          '<div id="rmLedList">' + (L.map((x) => { const t = new Date(x.t); return '<div class="rm-sm" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px"><span>' + (x.m !== m ? '【' + esc(x.m) + '】' : '') + (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ' +' + esc(x.n) + (x.note ? ' · ' + esc(x.note) : '') + '</span><button type="button" class="rm-s" data-bd="' + x.t + '" style="padding:2px 10px">删</button></div>'; }).join('') || '<div class="rm-sm">还没有记录</div>') + '</div></div>';
+      }
+
       function parseHM(str) {
         const m = /^(\d{1,2}):(\d{2})$/.exec((str || '').trim());
         return m ? (+m[1]) * 60 + (+m[2]) : null;
@@ -3302,12 +3358,13 @@
         const daysInMonth = new Date(y, m + 1, 0).getDate();
         const remDays = Math.max(1, daysInMonth - day + 1);
         const st = d.stats || {};
+        const ex = Number((d.cfg || {}).baseSent) || 0;
         const todaySent = Number(st.todaySent ?? 0);
         const monthBeforeToday = Number(st.monthBeforeToday ?? 0);
         const scriptMonthTotal = monthBeforeToday + todaySent;
-        const totalMonthSent = scriptMonthTotal + (Number(f.extraSent) || 0);
+        const totalMonthSent = scriptMonthTotal + ex;
         const remMonth = Math.max(0, (Number(f.monthTarget) || 0) - totalMonthSent);
-        const beforePlusExtra = Math.max(0, (Number(f.monthTarget) || 0) - (monthBeforeToday + (Number(f.extraSent) || 0)));
+        const beforePlusExtra = Math.max(0, (Number(f.monthTarget) || 0) - (monthBeforeToday + ex));
         const todayQuota = Math.max(0, Math.ceil(beforePlusExtra / remDays));
         const todayRem = Math.max(0, todayQuota - todaySent);
         const dayMin = dailyMinutes(f);
@@ -3320,7 +3377,7 @@
         return '<div>月目标 ' + esc(f.monthTarget) + ' · 本月已发 ' + esc(totalMonthSent) + ' · 还差 ' + esc(remMonth) + '</div>' +
           '<div>控速范围：' + esc(scopeDesc) + '</div>' +
           '<div>手动速度：每分钟 ' + esc(f.manualMin) + '~' + esc(f.manualMax) + ' 条，每 ' + esc(f.everyMin) + '~' + esc(f.everyMax) + ' 分钟换一次</div>' +
-          '<div>今日份额 ' + esc(todayQuota) + ' 条 = （月目标 - 今天之前已发 ' + esc(monthBeforeToday + (Number(f.extraSent) || 0)) + '）÷ 本月还有 ' + esc(remDays) + ' 个直播日（含今天）</div>' +
+          '<div>今日份额 ' + esc(todayQuota) + ' 条 = （月目标 - 今天之前已发 ' + esc(monthBeforeToday + ex) + '）÷ 本月还有 ' + esc(remDays) + ' 个直播日（含今天）</div>' +
           '<div>份额当天固定不变，明天用最新累计重新算；没完成的会自动摊给剩下的天数</div>' +
           '<div>今日：已发 ' + esc(todaySent) + ' · 还差 ' + esc(todayRem) + ' · 今日直播约 ' + esc(dayMin) + ' 分钟</div>' +
           '<div>系统算出的需要速度：每分钟 ' + esc(needRate) + ' 条，仅供参考（' + (f.manualOn && f.autoPace ? '当前按手动速度发' : (f.autoPace ? '当前按自动控速发' : '当前未开启自动控速')) + '）</div>';
