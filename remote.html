@@ -211,6 +211,11 @@
           </button>
         </div>
       </div>
+      <div class="flex items-center gap-2 border-t border-slate-800/80 pt-2.5">
+        <button onclick="renameSelectedCat()" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-600/40 text-xs font-bold active:scale-95">✏️ 栏目改名</button>
+        <button onclick="openCopyModal()" class="px-3 py-1.5 rounded-lg bg-pink-600/20 hover:bg-pink-600/30 text-pink-300 border border-pink-500/40 text-xs font-bold active:scale-95">📋 复制栏目短语</button>
+        <span class="text-xs text-slate-500">改名会同步通知所有设备</span>
+      </div>
     </div>
 
     <!-- 当前栏目操作头 -->
@@ -2779,6 +2784,8 @@
         finally { sending = false; }
       }
 
+      window.rmBroadcast = (c, label) => { const k = getCfg(); if (k.token && k.gid) send(c, label, 'all'); };
+
       function parseCat(raw) {
         if (raw == null) return { name: '', count: null };
         if (typeof raw === 'string') {
@@ -3491,5 +3498,131 @@
       });
     })();
   </script>
+  <!-- 短语管理：栏目改名 + 批量复制短语 -->
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const tell = (t) => { try { if (typeof setSyncStatus === 'function') setSyncStatus(t, 'text-emerald-400'); } catch (e) {} };
+
+      // ---------- 改名（大栏目 / 小栏目），并通知所有设备同步改名 ----------
+      window.renameSelectedCat = function () {
+        const isMinor = selectedMajor !== 'ALL' && selectedMinor !== 'ALL';
+        if (selectedMajor === 'ALL') return alert('请先点上方的大栏目；要改小栏目名，再点选那个小栏目。');
+        const from = isMinor ? selectedMinor : selectedMajor;
+        const to = (prompt((isMinor ? '小栏目「#' : '大栏目「@') + from + '」的新名称：', from) || '').trim();
+        if (!to || to === from) return;
+        if (/^[#＃@＠]/.test(to) || to.indexOf('::') >= 0 || /[\r\n]/.test(to)) return alert('名称无效：不能以 # 或 @ 开头，不能含换行或 ::');
+        const tree = getCategoryTree();
+        if (isMinor ? tree[selectedMajor].has(to) : !!tree[to]) return alert('已有同名栏目「' + to + '」');
+        const backup = cloneState(), maj = selectedMajor;
+        if (isMinor) {
+          db.items.forEach((i) => { if (i.major === maj && i.minor === from) i.minor = to; });
+          db.emptyMinors = db.emptyMinors.map((k) => (k === maj + '::' + from ? maj + '::' + to : k));
+          selectedMinor = to;
+        } else {
+          db.items.forEach((i) => { if (i.major === from) i.major = to; });
+          db.emptyMajors = db.emptyMajors.map((m) => (m === from ? to : m));
+          db.emptyMinors = db.emptyMinors.map((k) => (k.indexOf(from + '::') === 0 ? to + '::' + k.slice(from.length + 2) : k));
+          selectedMajor = to;
+        }
+        commitChange('栏目改名 ' + (isMinor ? '#' : '@') + from + ' → ' + to, backup);
+        if (window.rmBroadcast) window.rmBroadcast({ type: 'rename', kind: isMinor ? 'minor' : 'major', from, to }, '栏目改名「' + from + '」→「' + to + '」（同步所有设备）');
+      };
+
+      // ---------- 复制：全部 / 单个大栏目 / 单个小栏目 / 勾选多个小栏目；纯短语 或 带 @# 标题 ----------
+      let cp = { scope: 'all', fmt: 'plain', major: '', minor: '', picks: new Set() };
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const alive = (i) => i.tag !== 'archived';
+      function pairs() {   // [[major, minor], ...]，按栏目顺序
+        const tree = getCategoryTree(), out = [];
+        Object.keys(tree).forEach((m) => Array.from(tree[m]).forEach((n) => out.push([m, n])));
+        return out;
+      }
+      const cnt = (m, n) => db.items.filter((i) => alive(i) && i.major === m && i.minor === n).length;
+      function build() {
+        let list = pairs();
+        if (cp.scope === 'major') list = list.filter((p) => p[0] === cp.major);
+        else if (cp.scope === 'minor') list = list.filter((p) => p[0] === cp.major && p[1] === cp.minor);
+        else if (cp.scope === 'picks') list = list.filter((p) => cp.picks.has(p[0] + '\u0001' + p[1]));
+        const out = []; let total = 0, lastMajor = null;
+        list.forEach(([m, n]) => {
+          const ph = db.items.filter((i) => alive(i) && i.major === m && i.minor === n).map((i) => i.text);
+          if (!ph.length) return;
+          total += ph.length;
+          if (cp.fmt === 'titled') {
+            if (m !== lastMajor) { out.push('@' + m); lastMajor = m; }
+            out.push('#' + n);
+            ph.forEach((t) => out.push(t));
+            out.push('');
+          } else ph.forEach((t) => out.push(t));
+        });
+        return { text: out.join('\n').trim(), total };
+      }
+      function paint() {
+        const ov = $('cpOv'); if (!ov) return;
+        const tree = getCategoryTree(), majors = Object.keys(tree);
+        if (!tree[cp.major]) cp.major = majors[0] || '';
+        const minors = tree[cp.major] ? Array.from(tree[cp.major]) : [];
+        if (minors.indexOf(cp.minor) < 0) cp.minor = minors[0] || '';
+        const sel = (id, opts, cur) => '<select id="' + id + '" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 w-full">' + opts.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+        let body = '';
+        if (cp.scope === 'major' || cp.scope === 'minor') body += sel('cpMajor', majors.map((m) => [m, '@' + m]), cp.major);
+        if (cp.scope === 'minor') body += sel('cpMinor', minors.map((n) => [n, '#' + n + '（' + cnt(cp.major, n) + '）']), cp.minor);
+        if (cp.scope === 'picks') {
+          body += '<div class="flex gap-2"><button type="button" id="cpAll" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 text-sm">全选</button><button type="button" id="cpNone" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 text-sm">清空</button></div>' +
+            '<div class="max-h-52 overflow-y-auto space-y-1 border border-slate-800 rounded-xl p-2">' + majors.map((m) =>
+              '<div class="text-xs text-pink-300 mt-1">@' + esc(m) + '</div>' + Array.from(tree[m]).map((n) => {
+                const k = m + '\u0001' + n;
+                return '<label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" data-k="' + esc(k) + '"' + (cp.picks.has(k) ? ' checked' : '') + '> #' + esc(n) + '（' + cnt(m, n) + '）</label>';
+              }).join('')).join('') + '</div>';
+        }
+        const r = build();
+        ov.querySelector('#cpBody').innerHTML = body;
+        ov.querySelector('#cpSum').textContent = '共 ' + r.total + ' 条（不含已归档）';
+        ov.querySelector('#cpPrev').value = r.text;
+        const ss = $('cpScope'); if (ss) ss.value = cp.scope;
+        const ff = $('cpFmt'); if (ff) ff.value = cp.fmt;
+        const g = (id) => ov.querySelector('#' + id);
+        if (g('cpMajor')) g('cpMajor').onchange = () => { cp.major = g('cpMajor').value; cp.minor = ''; paint(); };
+        if (g('cpMinor')) g('cpMinor').onchange = () => { cp.minor = g('cpMinor').value; paint(); };
+        if (g('cpAll')) g('cpAll').onclick = () => { pairs().forEach((p) => cp.picks.add(p[0] + '\u0001' + p[1])); paint(); };
+        if (g('cpNone')) g('cpNone').onclick = () => { cp.picks.clear(); paint(); };
+        ov.querySelectorAll('input[data-k]').forEach((x) => { x.onchange = () => { if (x.checked) cp.picks.add(x.getAttribute('data-k')); else cp.picks.delete(x.getAttribute('data-k')); paint(); }; });
+      }
+      async function doCopy() {
+        const t = $('cpPrev').value;
+        if (!t) return alert('没有可复制的短语：请先选好范围。');
+        let ok = false;
+        try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); ok = true; } } catch (e) {}
+        if (!ok) { const el = $('cpPrev'); el.focus(); el.select(); try { ok = document.execCommand('copy'); } catch (e) {} }
+        $('cpSum').textContent = ok ? '✓ 已复制 ' + build().total + ' 条' : '复制失败，请长按下方文本手动复制';
+        if (ok) tell('📋 已复制 ' + build().total + ' 条短语');
+      }
+      window.openCopyModal = function () {
+        const old = $('cpOv'); if (old) old.remove();
+        if (selectedMajor === 'ALL') { cp.scope = 'all'; }
+        else { cp.major = selectedMajor; cp.scope = selectedMinor !== 'ALL' ? 'minor' : 'major'; if (selectedMinor !== 'ALL') cp.minor = selectedMinor; }
+        const ov = document.createElement('div');
+        ov.id = 'cpOv';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center';
+        ov.innerHTML = '<div class="bg-slate-900 border border-slate-700 rounded-t-3xl w-full max-w-xl p-4 space-y-3" style="max-height:92vh;overflow-y:auto">' +
+          '<div class="flex justify-between items-center"><b class="text-white text-lg">📋 复制栏目短语</b><button type="button" id="cpClose" class="text-slate-400 text-xl px-2">✕</button></div>' +
+          '<select id="cpScope" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 w-full"><option value="all">全部栏目</option><option value="major">单个大栏目</option><option value="minor">单个小栏目</option><option value="picks">勾选多个小栏目</option></select>' +
+          '<div id="cpBody" class="space-y-2"></div>' +
+          '<select id="cpFmt" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 w-full"><option value="plain">格式：纯短语（每行一条）</option><option value="titled">格式：带 @大栏目 / #小栏目 标题</option></select>' +
+          '<div id="cpSum" class="text-sm text-emerald-400"></div>' +
+          '<textarea id="cpPrev" readonly rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-slate-200 text-sm"></textarea>' +
+          '<button type="button" id="cpGo" class="w-full py-3 rounded-xl bg-pink-600 text-white font-bold">📋 复制</button></div>';
+        document.body.appendChild(ov);
+        ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+        ov.querySelector('#cpClose').onclick = () => ov.remove();
+        ov.querySelector('#cpGo').onclick = doCopy;
+        ov.querySelector('#cpScope').onchange = (e) => { cp.scope = e.target.value; paint(); };
+        ov.querySelector('#cpFmt').onchange = (e) => { cp.fmt = e.target.value; paint(); };
+        paint();
+      };
+    })();
+  </script>
 </body>
-</html>[cite: 13, 14]
+</html>
