@@ -3053,7 +3053,7 @@
               '<div class="rm-body">' +
                 '<div class="rm-sm">对所有在线/已登记设备同时下发指令</div>' +
                 '<div class="rm-row"><button type="button" class="rm-btn rm-g" id="rmAllRun" style="padding:16px">▶ 全部开始</button><button type="button" class="rm-btn rm-y" id="rmAllPause" style="padding:16px">⏸ 全部暂停</button></div>' +
-                '<div class="rm-row"><button type="button" class="rm-btn" id="rmAllPull">📥 全部同步最新短语（只新增）</button></div>' +
+                '<div class="rm-row"><button type="button" class="rm-btn" id="rmAllPull">📥 全部同步最新短语（设备上选合并/覆盖）</button></div>' +
                 '<div class="rm-sm" style="margin-top:8px">点击上方单个设备标签，可使用方案按钮、方案设置、间隔设置与目标速度。</div>' +
               '</div></div>' +
             quickAddCardHtml(tree);
@@ -3179,7 +3179,7 @@
               '<div class="rm-inline"><span>晚场</span><input id="rmPmS" class="rm-sm-in" type="text" value="' + esc(f.pmS) + '"><span>~</span><input id="rmPmE" class="rm-sm-in" type="text" value="' + esc(f.pmE) + '"></div>' +
 
               '<div class="rm-board" id="rmCalcBoard">' + calcBoardHtml(d, f, s) + '</div>' +
-              '<div class="rm-row"><button type="button" class="rm-btn rm-p" id="rmBSaveTarget">应用目标与速度设置</button><button type="button" class="rm-btn" id="rmBPull">📥 同步最新短语（只新增）</button></div>' +
+              '<div class="rm-row"><button type="button" class="rm-btn rm-p" id="rmBSaveTarget">应用目标与速度设置</button><button type="button" class="rm-btn" id="rmBPull">📥 同步最新短语（设备上选合并/覆盖）</button></div>' +
             '</div></div>';
 
         $('rmBRun').onclick = () => send({ type: 'run' }, d.name + ' 开始', d.id);
@@ -3600,7 +3600,9 @@
         if (ok) tell('📋 已复制 ' + build().total + ' 条短语');
       }
       window.openCopyModal = function () {
-        if (selectedMajor !== 'ALL') { cp.major = selectedMajor; cp.scope = selectedMinor !== 'ALL' ? 'minor' : 'major'; if (selectedMinor !== 'ALL') cp.minor = selectedMinor; }
+        const old = $('cpOv'); if (old) old.remove();
+        if (selectedMajor === 'ALL') { cp.scope = 'all'; }
+        else { cp.major = selectedMajor; cp.scope = selectedMinor !== 'ALL' ? 'minor' : 'major'; if (selectedMinor !== 'ALL') cp.minor = selectedMinor; }
         const ov = document.createElement('div');
         ov.id = 'cpOv';
         ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center';
