@@ -3600,9 +3600,7 @@
         if (ok) tell('📋 已复制 ' + build().total + ' 条短语');
       }
       window.openCopyModal = function () {
-        const old = $('cpOv'); if (old) old.remove();
-        if (selectedMajor === 'ALL') { cp.scope = 'all'; }
-        else { cp.major = selectedMajor; cp.scope = selectedMinor !== 'ALL' ? 'minor' : 'major'; if (selectedMinor !== 'ALL') cp.minor = selectedMinor; }
+        if (selectedMajor !== 'ALL') { cp.major = selectedMajor; cp.scope = selectedMinor !== 'ALL' ? 'minor' : 'major'; if (selectedMinor !== 'ALL') cp.minor = selectedMinor; }
         const ov = document.createElement('div');
         ov.id = 'cpOv';
         ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center';
