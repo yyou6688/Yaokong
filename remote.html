@@ -2727,7 +2727,7 @@
           devs = [];
           Object.keys(g.files).forEach((n) => {
             if (n.indexOf('remote_dev_') !== 0) return;
-            try { const d = JSON.parse(g.files[n].content); if (Date.now() - d.at < 86400000) devs.push(d); } catch (e) {}
+            try { const d = JSON.parse(g.files[n].content); if (d && d.id) devs.push(d); } catch (e) {}
           });
           devs.sort((a, b) => String(a.name).localeCompare(String(b.name)));
           try { const ch = JSON.parse(g.files['remote_chan.json'].content); if (ch.topic) chanTopic = ch.topic; } catch (e) {}
