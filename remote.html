@@ -3971,5 +3971,269 @@ window.rmBroadcast=(c,label)=>{const dv=ext.bind[ext.cur];if(dv)window.rmSendTo(
 save();exList();draw();
 })();
 </script>
+
+<script>
+// ================= 远程同步 403 防护 + 礼物感谢规则校准补丁 (v1.6.1) =================
+(function () {
+  'use strict';
+
+  const BACKUP_DRAFT_KEY = 'didi_gist_403_safe_draft_v1';
+  let isAuthBlocked403 = false;
+
+  function readGhCredsSafe() {
+    const cfgKey = typeof GH_CONFIG_KEY !== 'undefined' ? GH_CONFIG_KEY : 'didi_gh_sync_config_v3';
+    const base = (typeof getGhConfig === 'function')
+      ? getGhConfig()
+      : JSON.parse(localStorage.getItem(cfgKey) || '{}');
+    const tokInput = document.getElementById('ghTokenInput');
+    const gidInput = document.getElementById('ghGistIdInput');
+    return {
+      token: (tokInput && tokInput.value.trim()) || base.token || '',
+      gistId: (gidInput && gidInput.value.trim()) || base.gistId || ''
+    };
+  }
+
+  function saveLocalEmergencySnapshot(extraPayload) {
+    try {
+      const storeKey = typeof STORAGE_KEY !== 'undefined' ? STORAGE_KEY : 'didi_comment_lib_v3';
+      const snapshot = {
+        savedAt: Date.now(),
+        storageData: localStorage.getItem(storeKey),
+        extData: localStorage.getItem('didi_ext_accounts_v1'),
+        extra: extraPayload || null
+      };
+      localStorage.setItem(BACKUP_DRAFT_KEY, JSON.stringify(snapshot));
+    } catch (e) {
+      console.warn('[403本地保底备份失败]', e);
+    }
+  }
+
+  function reportSyncBanner(text, cls) {
+    if (typeof setSyncStatus === 'function') {
+      setSyncStatus(text, cls || 'text-amber-400');
+    }
+  }
+
+  // 1) 拦截 api.github.com/gists 请求：遇 403/401 立即保底本地、阻断重复报错刷屏并提示检查 Token
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const isGistApi = url.includes('api.github.com/gists');
+
+    if (isGistApi && init && ['PATCH', 'POST', 'PUT', 'DELETE'].includes(String(init.method || 'GET').toUpperCase())) {
+      saveLocalEmergencySnapshot(init.body);
+    }
+
+    const res = await _origFetch(input, init);
+
+    if (isGistApi && (res.status === 403 || res.status === 401)) {
+      isAuthBlocked403 = true;
+      saveLocalEmergencySnapshot();
+      reportSyncBanner(
+        `⚠️ 云同步被拒 (HTTP ${res.status})：Token 权限不足(需勾选 gist)或已失效，本机修改已保底保存，请核对 Token 后点「拉取/推送」`,
+        'text-rose-400'
+      );
+    } else if (isGistApi && res.ok) {
+      isAuthBlocked403 = false;
+    }
+
+    return res;
+  };
+
+  // 403 锁定期间暂停后台定时自动同步的无效重试，手动操作时恢复
+  if (typeof window.scheduleAutoCloudSync === 'function') {
+    const _origScheduleSync = window.scheduleAutoCloudSync;
+    window.scheduleAutoCloudSync = function () {
+      if (isAuthBlocked403) {
+        saveLocalEmergencySnapshot();
+        reportSyncBanner('⚠️ 自动云同步已暂停（上次返回 403，本机数据已安全保底；修复 Token 后手动同步即可恢复）', 'text-amber-400');
+        return;
+      }
+      return _origScheduleSync.apply(this, arguments);
+    };
+  }
+
+  // 包装远程设备指令下发 rmSendTo，遇 403 明确提示而非静默失败
+  if (typeof window.rmSendTo === 'function') {
+    const _origRmSendTo = window.rmSendTo;
+    window.rmSendTo = async function (cmd, label, to) {
+      const { token, gistId } = readGhCredsSafe();
+      if (!token || !gistId) {
+        reportSyncBanner('⚠️ 远程指令未发送：请先在「设置/云同步」填好 GitHub Token 与 Gist ID', 'text-amber-400');
+        return;
+      }
+      try {
+        return await _origRmSendTo.apply(this, arguments);
+      } catch (err) {
+        if (String((err && err.message) || '').includes('403')) {
+          isAuthBlocked403 = true;
+          reportSyncBanner('⚠️ 远程指令下发被拒 (403)：请检查 Token 是否勾选 gist 权限且归属正确', 'text-rose-400');
+        }
+        throw err;
+      }
+    };
+  }
+
+  // 2) BUG 2 修复：防重复 @、清理不可见符号、未知性别默认留空
+  function cleanInvisible(str) {
+    return String(str == null ? '' : str)
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function formatSingleMention(rawNick) {
+    const core = cleanInvisible(rawNick)
+      .replace(/^@+/, '')
+      .replace(/@+/g, '')
+      .trim();
+    return core ? '@' + core : '';
+  }
+
+  function resolveGenderPhrase(rawPhrase, gender) {
+    let text = cleanInvisible(rawPhrase);
+    const g = cleanInvisible(gender).toLowerCase();
+    const isFemale = ['女', '女生', 'f', 'female', 'woman', 'girl'].includes(g);
+    const isMale = ['男', '男生', 'm', 'male', 'man', 'boy'].includes(g);
+
+    if (text.includes('/')) {
+      const parts = text.split('/').map(s => s.trim()).filter(Boolean);
+      if (isFemale) {
+        const hit = parts.find(p => /（女）|\(女\)/.test(p));
+        if (hit) text = hit;
+      } else if (isMale) {
+        const hit = parts.find(p => /（男）|\(男\)/.test(p));
+        if (hit) text = hit;
+      } else {
+        const neutral = parts.find(p => !/（[男女]）|\([男女]\)/.test(p));
+        text = neutral || parts[0] || text;
+      }
+    }
+    return text.replace(/（[男女]）|\([男女]\)/g, '').trim();
+  }
+
+  function matchGiftThankRule(options) {
+    const {
+      diamonds = 0,
+      giftKnown = true,
+      combo = 1,
+      fansLevel = 0,
+      wealthLevel = 0,
+      gender = '',
+      rules = []
+    } = options || {};
+
+    const d = Number(diamonds) || 0;
+    let tier = '6';
+
+    if (!giftKnown) {
+      tier = '4'; // 未收录新礼物按 4 档算
+    } else if (d >= 30000) {
+      tier = '1';
+    } else if (d >= 10000 || Number(fansLevel) >= 15 || Number(wealthLevel) >= 50) {
+      tier = '2';
+    } else if (d >= 6000) {
+      tier = '3';
+    } else if (d >= 3000) {
+      tier = '4';
+    } else if (d >= 1000) {
+      tier = '5';
+    } else if (d < 500 && Number(combo) > 5) {
+      tier = 'combo5';
+    } else {
+      tier = '6';
+    }
+
+    const parsed = (Array.isArray(rules) ? rules : []).map(line => {
+      const p = String(line || '').split('|');
+      return {
+        tier: cleanInvisible(p[0]),
+        minDiamond: Number(p[1]) || 0,
+        femaleTitle: cleanInvisible(p[2]),
+        maleTitle: cleanInvisible(p[3]),
+        unknownTitle: cleanInvisible(p[4]), // 默认空字符串 ''
+        libKey: cleanInvisible(p[5] || 'E'),
+        note: cleanInvisible(p[6])
+      };
+    });
+
+    const hit = parsed.find(r => r.tier === tier) || {
+      tier,
+      femaleTitle: tier === '1' ? '女神' : tier === '2' ? '姐姐' : tier === '3' ? '姐' : '',
+      maleTitle: tier === '1' ? '男神' : tier === '2' ? '哥哥' : tier === '3' ? '哥' : '',
+      unknownTitle: '', // 未知性别默认留空，绝不乱猜
+      libKey: tier === '1' ? 'A' : (tier === '2' || tier === '4') ? 'B' : 'E'
+    };
+
+    const g = cleanInvisible(gender).toLowerCase();
+    let title = '';
+    if (['女', '女生', 'f', 'female', 'woman', 'girl'].includes(g)) {
+      title = hit.femaleTitle;
+    } else if (['男', '男生', 'm', 'male', 'man', 'boy'].includes(g)) {
+      title = hit.maleTitle;
+    } else {
+      title = hit.unknownTitle || '';
+    }
+
+    return { tier, title, libKey: hit.libKey };
+  }
+
+  window.buildDidiGiftThanksText = function (params) {
+    const {
+      nick = '',
+      gender = '',
+      diamonds = 0,
+      giftKnown = true,
+      combo = 1,
+      fansLevel = 0,
+      wealthLevel = 0,
+      phrase = '',
+      pattern = '',
+      rules = []
+    } = params || {};
+
+    const mention = formatSingleMention(nick);
+    const rule = matchGiftThankRule({ diamonds, giftKnown, combo, fansLevel, wealthLevel, gender, rules });
+    const title = rule.title;
+    const body = resolveGenderPhrase(phrase, gender);
+    const pat = cleanInvisible(pattern || rule.libKey || 'E').split('/')[0].toUpperCase();
+
+    let rawOut = '';
+    switch (pat) {
+      case 'A':
+      case 'B':
+        rawOut = `${mention} ${title}${body}`;
+        break;
+      case 'C':
+        rawOut = `感谢${mention}${title}${body}`;
+        break;
+      case 'D':
+        rawOut = `给${mention}${title}${body}`;
+        break;
+      case 'E':
+      default:
+        rawOut = `${mention} ${body}${title}`;
+        break;
+    }
+
+    return cleanInvisible(rawOut)
+      .replace(/@{2,}/g, '@')
+      .replace(/@\s+([^\s@，。！？,.!?]+)/g, '@$1')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  };
+
+  window.DidiRemotePatch = {
+    readGhCredsSafe,
+    saveLocalEmergencySnapshot,
+    cleanInvisible,
+    formatSingleMention,
+    resolveGenderPhrase,
+    matchGiftThankRule,
+    buildDidiGiftThanksText: window.buildDidiGiftThanksText
+  };
+})();
+</script>
+
 </body>
 </html>
